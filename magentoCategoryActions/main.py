@@ -410,9 +410,12 @@ def save_and_reload(page, base_url, category_id, store_id, timeout, on_save_atte
     validate_post_save_url(page.url, base_url, category_id, store_id)
     wait_for_category_form(page, form_timeout)
     verify_scope(page, base_url, category_id, store_id, timeout, validate_post_save_url)
-    if page.locator(ERROR_SELECTOR).evaluate_all(
-            "elements => elements.some(element => element.getClientRects().length)"):
-        raise CategoryActionError("Magento reported a save error.")
+    errors = page.locator(ERROR_SELECTOR).evaluate_all(
+        "elements => elements.filter(element => element.getClientRects().length)"
+        ".map(element => element.textContent)")
+    if errors:
+        detail = " | ".join(" ".join(text.split()) for text in errors if text.strip())[:300]
+        raise CategoryActionError("Magento reported a save error" + (f": {detail}" if detail else "."))
 
 
 def rename_store(page, base_url, category_id, store_id, title, timeout=20000, on_save_attempt=None,
