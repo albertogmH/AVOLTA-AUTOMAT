@@ -12,6 +12,8 @@ Dispatcher reutilizable: `whats-trending` (`TRENDING`), `MENUBANNER`, `CLPBANNER
 [contrato CLPCONTENT](./references/clp-content.md) segun el tipo y ejecuta primero
 [topsort-checker](./../topsort-checker/SKILL.md) como procedimiento en la misma
 sesion, no subagente. Conserva su evidencia y limitaciones.
+Si se usan dos procesos locales sin red, cada uno ejecuta ese orden para sus fuentes disjuntas,
+segun [Procesamiento Paralelo Tras El Preflight](./../topsort-checker/SKILL.md#procesamiento-paralelo-tras-el-preflight).
 
 Sin componente indicado, preguntar TRENDING, MENUBANNER (MEGAMENU), CLPBANNER o CLPCONTENT antes de
 ejecutar; nunca asumir ni implementar varios. MEGAMENU/mega menu es MENUBANNER.
@@ -21,8 +23,13 @@ Las reglas de Swiper/slides, ID whats-trending, cuatro bindings y CSS final de
 Conversion Local/Revision Minima son SOLO TRENDING. MENUBANNER usa su contrato
 para detectar, transformar y validar: tres slots fijos, siete variables,
 decision por categoria, sin mirror/atributos cliente ni CSS de Trending.
-CLPBANNER usa el suyo: un slot, tres variables, decision por CLP y un HTML por
-megamenu. CLPCONTENT usa el suyo: bloque inferior de 2/3 columnas, ranks 1,2 o
+CLPBANNER usa el suyo: un slot por banner, variantes SIMPLE y HERO con sus
+propios bindings/CSV, decision por CLP y un HTML por megamenu. Ofrece dos modos de
+reporte, recomendando B: A (sin Magento, store por store) y B (con inventario Magento
+de solo lectura, por categoria y bloque); detalle en
+[Modos De Reporte](./references/clp-banner.md#modos-de-reporte-a-y-b). HERO sigue dentro
+de CLPBANNER, con fondo, texto/CTA y CSS propio por bloque; los otros banners
+complejos siguen NON_SIMPLE. CLPCONTENT usa el suyo: bloque inferior de 2/3 columnas, ranks 1,2 o
 1,2,3, seis variables y CSS especifico por variante; ausente se reporta sin crear.
 Todos reutilizan adquisicion segura, preservacion, formato y limites comunes.
 
@@ -33,16 +40,58 @@ quedar absolutas. Detalle en el contrato CLPBANNER, seccion URLs Relativas.
 
 ## Autorizacion Y Decision
 
+Esta skill sigue siendo local/copy-paste, sin guardado CMS. Solo una orden
+separada explicita puede activar [topsort-magento](../topsort-magento/SKILL.md)
+para Content Blocks CLPBANNER SIMPLE/HERO existentes, con su mapping, login
+manual y confirmacion exacta de entorno/destinos/lote; implementar o generar MD
+no concede ese permiso ni relaja ninguna restriccion de esta skill. El modo B de
+CLPBANNER usa solo el inventario de solo lectura de esa skill (metadatos, sin
+contenido, sin guardado), con aceptacion explicita del usuario y login manual; no
+es permiso de guardar ni cambia el resto de reglas de esta skill.
+
 Topsort ejecuta checker, conversion y revision propia directamente, bajo la
 excepcion standalone de AGENTS y workflow. No requiere orchestrator, asignacion
 ni handoff, y no invoca otros agentes, tampoco para comandos o review. Las skills
 son procedimientos del mismo agente. El Developer general puede usar esta skill
 bajo su propio workflow; la excepcion no se extiende a otros agentes.
+Un unico proceso/controlador realiza las capturas y llamadas de red, con hasta
+dos paginas en curso despues del preflight, bajo
+[Control De Peticiones Y Recuperacion 429](../topsort-checker/SKILL.md#control-de-peticiones-y-recuperacion-429):
+maximo 12 peticiones computables en cualquier ventana movil de 10 s entre ambas
+paginas, con contador atomico global. Excluir static/media solo segun el VCL y
+request-target documentados en checker; clasificacion incierta: contar.
+Despachar en cuanto haya cupo sin pausas fijas adicionales tras el preflight,
+sin prometer 12/10 s sostenidas. Ante 429, incluso de recursos excluidos, parar
+toda la red de ambas paginas, esperar 330 s y comprobar con
+curl; si persiste, hasta 10 comprobaciones adicionales tras pausas de 30 s.
+Respetar sus condiciones de recuperacion, parada y reporte parcial; sin control
+de toda la red, ERROR/BLOCKED sin navegar. No reiniciar el contador al convertir.
+Aplicar tambien [Captura HTML Sin Descargar Imagenes Ni Videos](../topsort-checker/SKILL.md#captura-html-sin-descargar-imagenes-ni-videos)
+a todos los componentes: abortar `image` y `media` antes del envio sin consumir
+cupo, conservar tags/atributos y mantener CSS/JS y fetch/XHR necesarios.
+Comprobar el DOM y URLs requeridos antes de convertir; un widget Magento no
+garantiza captura completa. Fuente insuficiente: ERROR/BLOCKED, no ABSENT,
+sin inventar atributos ni descargar archivos visuales por otra via.
+La salida conserva referencias a imagenes/videos, no acredita su carga o aspecto.
+Mantener [Progreso Consultable En Chat](../topsort-checker/SKILL.md#progreso-consultable-en-chat)
+durante captura, conversion, revision e integracion, tambien con entrega MD:
+URLs procesadas/total conocido, pendientes, URLs en curso y bloqueos/problemas,
+con paginas activas y cupo computable observado separados del progreso por URL.
+Separar progreso por URL de conteos de bloques convertidos u omitidos, conservar
+el ultimo estado consultable y no crear archivos de seguimiento por esta regla.
+Se permiten hasta dos procesos de herramientas del mismo agente solo para
+analizar, transformar y revisar fuentes ya capturadas, sin red, despues del
+preflight global secuencial y de la confirmacion requerida si hay fallos.
+Cada proceso local comprueba, transforma y revisa sus bloques autorizados
+en ese orden, sin escritura de salidas finales.
+Esperar todos los resultados y comparar los grupos completos antes de que un
+unico escritor genere HTML y reportes. No crear otro agente, script o servicio
+para habilitarlo; scripts locales siguen requiriendo una peticion expresa.
 
 - Antes del checker previo, captura o conversion para tiendas/URLs, superar el
   [Preflight Obligatorio Con Curl](../topsort-checker/SKILL.md#preflight-obligatorio-con-curl):
   GET solo a cada home seleccionada, con User-Agent `Avolta_QA_Tester`, destinos
-  validados y timeout total de 35 s, sin reintentos. Esperar 7 segundos entre
+  validados y timeout total de 35 s, sin reintentos salvo recuperacion 429. Esperar 7 segundos entre
   llamadas curl, incluidos errores y redirecciones, con las reglas de pausas y
   presupuesto del preflight del checker. Cache-busting desactivado por
   defecto, sin preguntar: anadir `nocache=[TS]` solo si el usuario lo pide
@@ -55,7 +104,9 @@ bajo su propio workflow; la excepcion no se extiende a otros agentes.
   de inspeccionar, convertir o crear archivos, incluso si se eligio reporte MD.
   Sin respuesta, rechazo o cancelacion: no seguir. Reutilizar el preflight del
   checker en el mismo pedido, no un exito de pedidos anteriores; no sustituir
-  curl por Playwright/Python para eludir fallos. Para entradas exclusivamente
+  curl por Playwright/Python para eludir fallos. Un 429 activa la recuperacion
+  global del checker antes de continuar o clasificar definitivamente el acceso.
+  Para entradas exclusivamente
   locales/offline, no inventar homes ni ampliar permisos de acceso a la red.
 - Confirma HTML local o captura live de URL autorizada, candidato,
   alcance de edicion y defaults. Si alcance de edicion/publicacion es incierto,
@@ -63,7 +114,10 @@ bajo su propio workflow; la excepcion no se extiende a otros agentes.
 - ABSENT: no crear TRENDING automaticamente. MENUBANNER permite crear tres slots
   sin fallback en Beauty/Liquor/Accessories sin region, solo con inventario
   suficiente y familia confirmada; otras entradas no se convierten.
-  CLPBANNER decide por CLP: SIMPLE_NO_TOPSORT se convierte;
+  CLPBANNER decide por CLP: SIMPLE_NO_TOPSORT y HERO_NO_TOPSORT se convierten
+  segun su variante; HERO conserva el Row salvo las imagenes de fondo
+  sustituidas e incluye su CSS completo. Campos dinamicos vacios validos
+  permanecen vacios, sin defaults ni placeholders inventados.
   NO_BANNER/SKIPPED_ALREADY_TOPSORT/NON_SIMPLE/AMBIGUOUS/BLOCKED se reportan sin
   HTML (sin banner no se crea implementacion vacia) y el lote continua.
   CLPCONTENT convierte solo PRESENT_NO_TOPSORT confirmado de 2/3 columnas;
@@ -121,7 +175,9 @@ bajo su propio workflow; la excepcion no se extiende a otros agentes.
   seccion de cada store/idioma del reporte padre. Nombre y entrega en su contrato.
   Para CLPBANNER y CLPCONTENT comparar por megamenu: mismos Category IDs, estados por CLP,
   imagenes, alt y links resueltos contra su home; un HTML comun solo si todo
-  coincide. Nombre y entrega en su contrato.
+  coincide. Nombre y entrega en su contrato. En CLPBANNER modo B, la agrupacion de
+  HTML la fija el alcance del bloque Magento segun su contrato, no esta comparacion
+  por tienda/idioma.
 
   Antes de crear cualquier HTML, compara todas las paginas elegibles del mismo
   tipo y hostname resueltas por checker. Solo para CLPBANNER comparar tambien idiomas
@@ -231,8 +287,8 @@ bajo su propio workflow; la excepcion no se extiende a otros agentes.
 
 Para MENUBANNER seguir exclusivamente HTML De Autoria, Ranks Y Fallbacks y
 Magento Y Fuentes de su contrato; las subsecciones siguientes son TRENDING.
-Para CLPBANNER seguir exclusivamente HTML De Autoria y URLs Relativas de su
-contrato.
+Para CLPBANNER seguir HTML De Autoria para SIMPLE o Hero Dentro De CLPBANNER
+para HERO, con su CSS obligatorio, y URLs Relativas del mismo contrato.
 Para CLPCONTENT seguir exclusivamente Estructura Documentada, CSS Documentado Al
 Final y URLs, Agrupacion Y Entrega de su contrato; no usar Swiper ni CSS Trending,
 ni slots vacios/enlace opcional de CLPBANNER. No sustituir ctaText por headline.
@@ -254,7 +310,10 @@ del DOM, nunca edites el original para fingir implementacion persistida.
   Conserva estilos de contenido y accesibilidad. No copies scripts, secretos,
   URLs peligrosas ni handlers `on*` no revisados; bloquea si requieren decisiones.
 - Conserva headline, descripcion, imagen y link actuales, resolviendo URLs
-  relativas con la URL real de la home. Si una URL live no carga o no termina en 35 s, abandonala,
+  relativas con la URL real de la home. Aplicar el control de peticiones del
+  checker tambien a recursos internos; cualquier 429 pausa toda la red segun
+  su recuperacion acotada, cuyas esperas quedan fuera de los 35 s por intento.
+  Si una URL live no carga o no termina en 35 s, abandonala,
   marca BLOCKED con motivo `timeout 35s` y continua con la siguiente; nunca
   quedes esperando. No sintetices `{{store ...}}` o
   `{{media ...}}` a partir de URLs absolutas. Las directivas que existan en una
@@ -310,7 +369,11 @@ Una revision por fuente transformada, contra la documentacion:
 
 CSV de template: validar header, once columnas y variables del tipo: TRENDING
 cuatro required TRUE; MENUBANNER siete campos, cinco TRUE y dos FALSE; CLPBANNER
-tres campos, dos TRUE (mainImage, mobileImage) y uno FALSE (altText).
+SIMPLE tres campos, dos TRUE (mainImage, mobileImage) y uno FALSE (altText).
+CLPBANNER HERO usa hero-banner.csv: ocho campos, seis TRUE (headline, mainImage,
+mobileImage, description, ctaText, target) y dos FALSE (ctaAriaLabel, color).
+Conservar bindings HTML subtitle/altText sin agregarlos al CSV ni crear el
+mapping ctaAriaLabel ausente del HTML; documentar la discrepancia del contrato.
 Para CLPCONTENT, validar contra su contrato de seis variables; el CSV adjunto TRENDING no es
 equivalente y requiere correccion/confirmacion antes de entregar template creativo.
 No inventar required, defaults ni renombrar headline a ctaText. Validar
@@ -402,7 +465,9 @@ en las carpetas de cada idioma.
   inmediatamente por `<!-- Categoria <nombre real> -->`. Grupos multidioma en
   `shared/`, con todos los idiomas en filename y metadatos segun su contrato.
   Sin MD en carpetas de idioma. Reporte y resumen raiz incluyen CLP
-  omitidas (Store ID, Category ID, motivo).
+  omitidas (Store ID, Category ID, motivo). Esto es el modo A; en el modo B la
+  carpeta es unica por DIV, `CLPBANNER-div[N]/`, con la estructura del contrato
+  (all-store-views/, scoped-blocks/, landing-hero/) y el resumen raiz apunta a ella.
 - CLPCONTENT aplica el mismo reporte padre, HTML por megamenu y comentarios
   Categoria/WPP anteriores, con prefijo `CLPCONTENT`, pero solo bloques presentes
   convertibles, nunca vacios. Incluir variante, estados y motivos de cada CLP;
@@ -426,7 +491,10 @@ no es omision. TRENDING mantiene su formato y su regla de no crear ausentes.
 Para MENUBANNER prevalece Entrega Por Store E Idioma de su contrato: secciones
 en el reporte padre con todas las categorias, HTML por categoria convertida y enlaces
 coherentes. Para CLPBANNER prevalece Entrega Por Store E Idioma de su contrato
-(HTML por megamenu con varios comentarios WPP `Cat[ID]`, uno por CLP).
+(HTML por megamenu con varios comentarios WPP `Cat[ID]`, uno por CLP) en modo A, o
+el Formato Del Modo B (carpeta por DIV, entradas por categoria y HTML por alcance
+Magento) en modo B; con MD tambien se ofrece su
+[Excel de checklist](./references/clp-banner.md#excel-de-checklist-opcional).
 Para CLPCONTENT prevalece URLs, Agrupacion Y Entrega de su contrato, con HTML
 por megamenu, Categoria/WPP por bloque y ausencia sin creacion. Metadatos, codigo
 completo, no tablas, omite-tags y resumen son comunes. La unica excepcion de creacion

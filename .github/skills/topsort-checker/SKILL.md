@@ -18,6 +18,10 @@ TRENDING/What's Trending es `whats-trending`, CLP banner/hero es `CLPBANNER`.
 Contenido editorial inferior de CLP de dos/tres columnas es `CLPCONTENT`.
 No repetir si ya esta indicado.
 Consulta directa, sin pipeline ni delegacion.
+Un unico proceso controla toda la red del pedido y permite hasta dos paginas
+en curso despues del preflight, con contador global compartido. Hasta dos
+procesos pueden analizar fuentes locales sin red segun Procesamiento Paralelo
+Tras El Preflight. No son subagentes.
 
 ## Resolver URLs O Tiendas
 
@@ -46,8 +50,10 @@ Consulta directa, sin pipeline ni delegacion.
    de `store_url`, URL completa y estado disponible. Usar `store_url` verbatim,
    conservando `/idioma/store_id/`. URL explicita sin fila: metadatos desconocidos,
    no inferidos. Deduplicar visitas de URLs identicas conservando sus registros.
-6. Validar cada URL con Adquisicion Segura, aunque venga de DB. Procesar el lote
-   secuencialmente, reportando cada error sin borrar otras homes del alcance.
+6. Validar cada URL con Adquisicion Segura, aunque venga de DB. El preflight es
+   secuencial; despues un unico controlador puede mantener hasta dos paginas
+   en curso segun Procesamiento Paralelo Tras El Preflight, reportando cada
+   error sin borrar otras homes del alcance.
    Antes de inspeccionar banners, ejecutar el Preflight Obligatorio Con Curl y
    respetar su parada o confirmacion para resultados parciales.
    Reutilizar seleccion/evidencia autorizada para implementar posteriormente si
@@ -80,8 +86,9 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
    enlaces, descargar assets ni ejecutar JavaScript. No inventar homes ni abrir
    la red para un pedido exclusivamente local/offline.
 2. Ejecutar GET con curl y `--user-agent "Avolta_QA_Tester"`; HEAD no sustituye
-   esta prueba. Aplicar Adquisicion Segura y limite total de 35 s por home
-   (`--max-time` ajustado al tiempo restante), sin reintentos. No anadir
+   esta prueba. Aplicar Adquisicion Segura, Control De Peticiones Y Recuperacion
+   429 y limite total de 35 s por home (`--max-time` ajustado al tiempo restante),
+   sin reintentos salvo la recuperacion 429 documentada. No anadir
    cache-busting por defecto ni preguntar si se activa; usar `nocache=[TS]`
    solo si el usuario lo pide expresamente, segun Adquisicion Segura.
    Validar cada redireccion antes de seguirla, sin `--location` automatico;
@@ -90,7 +97,8 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
 3. Recoger codigo HTTP, errores y HTML suficiente en memoria para reconocer
    bloqueos explicitos, sin crear archivos de captura. Clasificar cada URL:
    ACCESIBLE si devuelve 2xx con HTML utilizable de la home correcta y sin bloqueo
-   detectado; BLOQUEADA ante 403, otros errores HTTP, challenge/captcha, respuesta
+   detectado; ante 429 activar primero la recuperacion global documentada;
+   BLOQUEADA ante 403, otros errores HTTP, challenge/captcha, respuesta
    vacia o insuficiente, o redireccion no autorizada; NO_RESPONDE ante timeout
    (`timeout 35s`) o errores DNS, conexion o TLS. Indicar siempre el motivo real,
    sin llamar 403 a otros errores. Un 2xx no demuestra que los banners tengan
@@ -101,7 +109,7 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
    No esperar antes de la primera llamada ni despues de la ultima. La pausa
    entre homes queda fuera del limite de 35 s por home; entre saltos de la
    misma home cuenta dentro de su presupuesto total y nunca lo amplia.
-   No introducir reintentos ni concurrencia. Solo despues de completar el
+   No introducir concurrencia ni reintentos salvo la recuperacion 429. Solo despues de completar el
    preflight decidir si puede comenzar el pedido. Mostrar por chat las URLs
    fallidas, sus motivos y los conteos reales de bloqueadas, sin respuesta y
    accesibles, independientemente de que la entrega elegida sea MD o chat.
@@ -116,11 +124,181 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
 6. Sin curl o sin posibilidad de configurar/verificar el User-Agent y las
    validaciones anteriores: ERROR/BLOCKED, informar por chat y detenerse; no
    sustituir curl por navegador, Python u otra herramienta para saltar la puerta.
-   Un resultado fallido no autoriza reintentos ni metodos alternativos.
+   Un resultado fallido no autoriza reintentos ni metodos alternativos, salvo
+   exclusivamente la recuperacion 429 documentada.
 7. El preflight cubre checker e implementer del mismo pedido y seleccion, sin
    duplicarlo al pasar de uno a otro. Una nueva orden live requiere uno nuevo;
    si se anaden homes al pedido, comprobarlas y reevaluar la puerta antes de
    procesarlas. Reutilizar evidencia historica no sustituye esta comprobacion.
+
+## Control De Peticiones Y Recuperacion 429
+
+Regla comun obligatoria para preflight, capturas de homes y CLP y comprobaciones
+de recuperacion; checker e implementer comparten el mismo control durante todo
+el pedido. No modifica destinos autorizados ni permite eludir el bloqueo.
+
+### Limite Preventivo
+
+1. Usar un unico controlador de red en un solo proceso para todos los hosts,
+   stores, idiomas y paginas del pedido. Mantener en memoria un registro de
+   tiempos monotonicamente crecientes de inicio de cada peticion computable
+   emitida, no solo un contador de paginas visitadas. Antes de emitir, retirar
+   las entradas con antiguedad de al menos 10 s; si quedan 12, esperar hasta que
+   la mas antigua salga de la ventana y volver a comprobar. Comprobar cupo,
+   reservar turno y registrar el inicio de forma atomica entre todas las paginas,
+   justo antes del envio. Maximo 12 peticiones computables en cualquier ventana
+   movil de 10 s, nunca 12 por pagina, proceso, host o bloque ni rafagas
+   reiniciadas al cambiar de fase.
+2. Clasificar cada GET curl, salto de redireccion y peticion interna del navegador,
+   incluidos documentos, fetch/XHR, scripts, estilos y fuentes. Excluir del cupo
+   solo las URLs autorizadas a las que aplique el VCL suministrado y cuyo
+   request-target enviado (path y query, sin host ni fragmento) contenga `static`
+   o `media`, como la expresion sensible a mayusculas `(static|media)` sobre
+   `req.url`. No decidir por extension, tipo de recurso o nombre del host; no
+   decodificar ni convertir a minusculas para ampliar la exclusion. Si no se
+   puede verificar la clasificacion o la aplicacion del VCL, contar la peticion.
+   Cada salto se clasifica por su propia URL; una exclusion no se hereda.
+   Aplicar primero el bloqueo de imagenes/videos: las peticiones abortadas antes
+   del envio no consumen turno ni se registran como emitidas. Las excluidas
+   static/media tampoco consumen cupo, pero conservan validacion de destino,
+   User-Agent, timeout, vigilancia de 429 y parada global. No modificar URLs ni
+   True-Client-IP, IP o identidad para obtener exclusiones o evitar el limite.
+   El servidor limita a 15/10 s por True-Client-IP; otros clientes de esa misma
+   IP quedan fuera de nuestro control. El margen no garantiza ausencia de 429.
+3. Configurar y verificar el control ANTES de navegar, incluyendo peticiones
+   automaticas, redirecciones, service workers y trafico en segundo plano. No
+   basta espaciar llamadas a goto ni observar las respuestas despues del envio.
+   Si la herramienta no permite interceptar, dosificar y detener toda esa red,
+   no navegar: ERROR/BLOCKED por control de peticiones no garantizado. No crear
+   scripts/servicios ni instalar dependencias para suplirlo sin autorizacion.
+4. Mantener tambien los 7 s entre llamadas del preflight: aplicar siempre la
+   espera mas restrictiva. Esperar turno antes de iniciar el presupuesto de 35 s
+   de una URL; una vez iniciado, carga, lectura, colas internas y redirecciones
+   comparten ese presupuesto. Al agotarse, cancelar la carga y sus peticiones
+   pendientes; un timeout no autoriza reintentos ni trafico residual.
+5. Despues del preflight, aprovechar el cupo disponible con hasta dos paginas
+   en curso bajo el mismo controlador. No esperar a completar una pagina para
+   iniciar la segunda si ya hay una URL autorizada pendiente, ni serializar
+   respuestas de recursos cuando hay cupo. Despachar peticiones computables
+   pendientes en cuanto haya turno, sin pausas fijas adicionales; si no hay cupo,
+   esperar solo hasta la siguiente liberacion y volver a comprobar. Nunca
+   acelerar superando el limite, inventar trafico para llenar cupo ni prometer
+   12/10 s sostenidas: latencia, dependencias del DOM y presupuesto de 35 s pueden
+   reducir el ritmo. Cerrar la pagina y su trafico residual al completar su
+   captura para liberar su plaza, sin esperar recursos bloqueados o irrelevantes.
+
+### Recuperacion Acotada
+
+1. Ante CUALQUIER respuesta HTTP 429, incluso de un recurso interno, detener
+   inmediatamente nuevos envios, colas, navegaciones y trafico de fondo del
+   pedido, incluidas ambas paginas y recursos excluidos del cupo.
+   Cancelar lo cancelable en vuelo, guardar resultados ya obtenidos y
+   registrar URL causante, fase y momento del ultimo 429 observado. No seguir
+   otras homes/CLP ni cambiar de herramienta, host o identidad para evitarlo.
+   Avisar por chat de la pausa; el bloqueo no es ABSENT ni contenido inspeccionado.
+2. Esperar al menos 330 s desde el ultimo 429 observado, sin peticiones durante
+   la espera. Lanzar entonces un unico GET curl de comprobacion a una home ya
+   autorizada (preferir la del recurso afectado), con User-Agent
+   `Avolta_QA_Tester`, HTTPS, validacion de destino, contador preventivo y timeout
+   de 35 s. No usar CLP, assets, HEAD, reintentos curl ni redirecciones automaticas.
+   Aplicar las validaciones del preflight; solo HTML utilizable de la home
+   correcta, 2xx y sin bloqueo demuestra recuperacion.
+3. Si esa comprobacion devuelve 429, esperar al menos 30 s desde su final y
+   repetir. Permitir como maximo 10 comprobaciones adicionales de este modo:
+   11 comprobaciones en total y 330 + 10 x 30 = 630 s de esperas programadas
+   como maximo, mas la duracion acotada de las comprobaciones. No reiniciar
+   los 330 s por los 429 de estos sondeos ni reiniciar su contador.
+4. Una comprobacion accesible termina los sondeos y permite retomar la fase
+   interrumpida, sin omitir preflight pendiente ni confirmacion de acceso parcial.
+   Mantener las capturas interrumpidas de ambas paginas como pendientes por pausa
+   429, no como timeouts ni completadas. Se permite repetir una sola vez cada
+   captura/URL interrumpida, con nuevo presupuesto de 35 s y el mismo contador
+   global. Si la comprobacion ya satisface el preflight de esa misma
+   home, reutilizarla sin GET duplicado. Conservar el registro preventivo.
+   Un nuevo 429 despues de recuperar detiene la red: no abrir otro ciclo automatico.
+5. Si se agotan los sondeos, ocurre otro fallo (timeout, 403, challenge, error de
+   conexion o redireccion no validada) o no se pueden ejecutar esperas controladas,
+   detener la red del pedido e informar el motivo. Conservar resultados validos
+   y reportar la URL afectada y todas las pendientes como ERROR/BLOCKED por
+   bloqueo de red/no inspeccionadas, nunca como ausentes o comprobadas.
+   Entregar solo el reporte parcial autorizado; si el preflight no se completo
+   o no se confirmo acceso parcial, informar por chat sin generar archivos.
+   Ningun fallo elimina entradas de la seleccion ni se presenta como exito global.
+
+## Captura HTML Sin Descargar Imagenes Ni Videos
+
+Regla comun para TRENDING, MENUBANNER, CLPBANNER y CLPCONTENT, tanto en checker
+como en captura para implementer, en homes y CLP. El objetivo es obtener HTML
+y atributos, no descargar ni comprobar los archivos visuales.
+
+1. Antes de navegar, configurar la interceptacion a nivel de contexto de
+   Playwright (`browserContext.route()` o equivalente disponible) para abortar
+   con `route.abort()` las peticiones de tipo `image` y `media` antes de enviarlas.
+   Mantener las garantias de control de toda la red del Limite Preventivo;
+   no basta cancelar cuando ya se ha recibido la respuesta. No descargar
+   imagenes/videos por otra herramienta ni hacer GET/HEAD para comprobar sus URLs.
+   El preflight curl sigue siendo solo GET del HTML, sin descargar sus recursos.
+2. Bloquear la transferencia, no eliminar ni modificar nodos o atributos del DOM.
+   Conservar literalmente los valores presentes en `img`, `picture`, `source`
+   y `video`, incluidos `src`, `srcset`, `sizes`, `alt`, `poster`, atributos
+   `data-*` de lazy loading y variantes desktop/mobile. Resolver URLs solo segun
+   las reglas existentes de captura/salida; no inventar destinos ni trasladar
+   automaticamente `data-src` a `src`. HTML local/offline permanece intacto.
+3. Mantener CSS, JavaScript y fetch/XHR necesarios para construir e identificar
+   el bloque, menus, carruseles y variantes, bajo los mismos limites de red,
+   permisos y timeout. No bloquearlos indiscriminadamente ni anadir exclusiones
+   de analitica, fuentes u otros recursos por esta regla.
+4. Verificar que el DOM del candidato y sus atributos necesarios segun contrato
+   esten completos. Un widget Magento ya renderizado suele conservarlos sin
+   descargar la imagen, pero no asumirlo por ser un widget: lazy loading o
+   scripts dependientes de `load` pueden dejar contenido incompleto. No esperar
+   eventos de carga de los recursos bloqueados ni usar sus errores esperados
+   como prueba de que una URL de imagen este rota.
+5. Si faltan URLs, variantes o contenido necesarios, registrar ERROR/BLOCKED
+   por captura insuficiente en el bloque afectado, nunca ABSENT ni defaults
+   inventados. No desbloquear descargas ni ampliar el timeout automaticamente;
+   pedir fuente suficiente o autorizacion para una comprobacion adicional.
+   La captura permite validacion estructural, no prueba de carga de imagenes,
+   videos, dimensiones intrinsecas o fidelidad visual; una peticion de capturas
+   visuales requiere acordar ese alcance antes de cambiar esta politica.
+
+## Procesamiento Paralelo Tras El Preflight
+
+1. El preflight de TODAS las homes siempre es global y secuencial, con sus
+   pausas de 7 segundos, sin concurrencia ni reintentos salvo recuperacion 429. No iniciar captura,
+   checker o implementer mientras quede alguna home pendiente del preflight.
+   Si el resultado es mixto, esperar la confirmacion afirmativa antes de iniciar
+   cualquiera de los procesos; sin accesibles, detener todo el pedido.
+2. Tras superar esa puerta, un unico proceso/controlador puede capturar hasta
+   dos paginas (homes o CLP) en curso, con URLs disjuntas, contador global atomico
+   y parada 429 comun segun Control De Peticiones Y Recuperacion 429. No son dos
+   procesos de red ni dos cupos. Si solo se puede garantizar el control con una
+   pagina, seguir con una e informar la limitacion; si ni asi se garantiza,
+   ERROR/BLOCKED sin navegar. Tambien se permite analisis, conversion y revision
+   local de fuentes ya capturadas en hasta dos procesos sin red, no subagentes.
+   No crear scripts, servicios o un runtime de orquestacion para habilitarlo.
+3. Repartir las fuentes locales entre subconjuntos disjuntos conservando todos
+   sus registros de store/idioma, sin analizar y convertir el mismo bloque en
+   procesos distintos a la vez. Una CLP compartida se captura una sola vez y
+   se reutiliza solo para los registros cuya identidad corresponda.
+4. El unico proceso de red mantiene User-Agent exacto `Avolta_QA_Tester`
+   configurado y verificado en sus contextos. Mantener HTTPS,
+   validacion de cada redireccion, identidad store/idioma, timeout total de 35 s
+   por URL, ausencia de reintentos salvo recuperacion 429 y descubrimiento acotado
+   de CLP. El trabajo local paralelo no amplia destinos, permisos ni tipos de bloque.
+5. Para cada bloque, ejecutar checker antes de implementer y su revision minima
+   propia. Checker e implementer de URLs distintas pueden solaparse, pero nunca
+   comprobar y convertir simultaneamente el mismo bloque ni convertir sin
+   autorizacion. Reutilizar una captura suficiente para los componentes pedidos;
+   mantener estados y errores por URL/store/idioma, sin ocultar fallos de un proceso.
+6. Los procesos conservan resultados y fuentes en memoria/contexto, sin escribir
+   reportes o HTML finales concurrentemente. Esperar ambos resultados, comprobar
+   cobertura exacta de la seleccion y comparar todos los miembros del mismo
+   tipo/hostname segun implementer antes de crear archivos, incluso si proceden
+   de procesos distintos. Un unico escritor genera los grupos, HTML, reportes y
+   resumen raiz, con la misma fecha de ejecucion, sin colisiones ni sobrescrituras.
+   Un fallo conserva su estado BLOCKED y no impide integrar otros resultados
+   validos, pero nunca permite declarar el lote completamente comprobado.
 
 ## Adquisicion Segura
 
@@ -138,7 +316,8 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
    no aprobados. Verifica destino inicial y cada redireccion antes de seguir;
    si la herramienta no permite ese control, ERROR/BLOCKED. No crawl, SSO,
    formularios, sesiones autenticadas ni navegacion a enlaces de tarjetas.
-   Unica excepcion, solo CLPBANNER y CLPCONTENT: visitar secuencialmente las URLs de la lista
+   Unica excepcion, solo CLPBANNER y CLPCONTENT: visitar con el unico controlador
+   y hasta dos paginas en curso tras el preflight las URLs de la lista
    de enlaces de los megamenus de la home seleccionada (mismo host, HTTPS, sin
    Brands/Brand Boutique), con las mismas validaciones; nada mas se sigue.
    Cache-busting opcional y desactivado por defecto: no preguntar si se activa.
@@ -153,6 +332,9 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
    navegacion: no se guarda en reportes, enlaces, dedupe/normalizacion de URLs,
    comentarios ni HTML; conservar los parametros originales de las fuentes.
    La validacion de host/redirecciones no cambia. No aplica a HTML local.
+   Aplicar Control De Peticiones Y Recuperacion 429 a toda la adquisicion.
+   Sus esperas de recuperacion quedan fuera del timeout y son la unica excepcion
+   a no reintentar; un 429 pausa la red, no permite pasar a la siguiente URL.
    Timeout obligatorio de 35 s por URL (home o CLP): carga y lectura de cada URL
    tienen un maximo de 35 s en total. Si no resuelve o no termina a tiempo, abandona
    esa URL (sin reintentos ni esperas adicionales), registrala como ERROR/BLOCKED
@@ -184,15 +366,25 @@ CLPBANNER usa su contrato, no las reglas siguientes: por home/idioma inventariar
 megamenus (excluir Brands/Brand Boutique), recoger solo los enlaces de sus listas
 con nivel y menu padre, deduplicar, visitar cada CLP, leer su Category ID del
 ultimo crumb (`category[ID]`) y clasificar el banner superior: SKIPPED_ALREADY_TOPSORT,
-SIMPLE_NO_TOPSORT, NO_BANNER (solo reporte, sin HTML), NON_SIMPLE, AMBIGUOUS o ERROR/BLOCKED. Banner no
-simple u otro bloque: reportar, no implementar. Check solo: sin HTML.
+SIMPLE_NO_TOPSORT, HERO_NO_TOPSORT, NO_BANNER (solo reporte, sin HTML), NON_SIMPLE,
+AMBIGUOUS o ERROR/BLOCKED. HERO es variante interna de CLPBANNER para el hero
+superior con fondo desktop/mobile, texto y CTA segun su contrato, no otro
+componente ni todos los banners complejos. El resto sigue NON_SIMPLE, sin
+implementar. No inferir HERO por llamarse Beauty/Liquor o ser categoria padre.
+Check solo: sin HTML.
 
-En CLPBANNER el link es opcional: si no hay anchor, no reportar ausencia de
+En CLPBANNER SIMPLE el link es opcional: si no hay anchor, no reportar ausencia de
 `ctaLink:href` ni "falta link". Si existe anchor, comprobar su binding. Un
 `href="#"` no es defecto de enlace. Seguir reportando
 bindings de imagen ausentes/erroneos. Al revisar salidas generadas, comprobar
 `<!-- Categoria <nombre real> -->` inmediatamente encima de WPP `Cat[ID]` y
 equivalencia completa de los grupos, tambien entre idiomas segun su contrato.
+En HERO comprobar `hero-banner`, un slot predefined rank 1, color, ambas
+imagenes/alt, headline, subtitle, description y CTA con `target:href`, Row
+preservado salvo imagenes de fondo sustituidas y CSS exacto por bloque.
+Un destino dinamico vacio con nodo y binding correctos es valido: no inventar
+contenido ni exigir defaults. Diferenciarlo de captura insuficiente; no crear
+ramas loggedIn/guest ni mappings adicionales por copiar el ejemplo o el CSV.
 
 Las reglas de titulo/Swiper, cuatro bindings y CSS siguientes son SOLO TRENDING.
 Para MENUBANNER usar su contrato: todas las entradas principales del navbar,
@@ -251,6 +443,52 @@ ausentes, sin transformar automaticamente por detectar una estructura parcial.
 MENUBANNER: continuar con categorias pendientes; home ya implementada solo si
 todas las elegibles tienen Topsort. Ausencia de region confirmada en una familia
 elegible permite creacion SOLO al implementar; check sigue sin generar codigo.
+
+## Progreso Consultable En Chat
+
+Regla comun para todos los componentes, checker e implementer, incluso si la
+entrega final es MD. Mantener el ultimo estado en el contexto del pedido y
+publicar un resumen compacto al comenzar, al cambiar de fase, al recibir nuevos
+resultados de homes/CLP y al finalizar. Si una herramienta devuelve un lote,
+resumir todos sus resultados en una actualizacion, no emitir mensajes por cada
+recurso interno ni sondear procesos o visitar URLs para actualizar el progreso.
+
+- Mostrar fase y estado: en curso, esperando confirmacion, pausa 429, parcial,
+  bloqueado o finalizado. Incluir las URLs en curso si se conocen, paginas
+  activas (0/2, 1/2 o 2/2 tras el preflight) y ultimo resultado. Mostrar aparte
+  el cupo usado de peticiones computables (0..12 en los ultimos 10 s) en el
+  momento del ultimo estado observado, sin confundirlo con URLs procesadas.
+- Separar preflight de captura/checker e implementacion. Para cada fase mostrar
+  homes procesadas/total y pendientes; para CLP, procesadas/descubiertas y
+  pendientes conocidas. Total CLP provisional hasta terminar el descubrimiento;
+  no inventar total final, porcentaje global ni tiempo estimado restante.
+- Contar URLs unicas, no recursos, reintentos, sondeos ni numero de componentes.
+  Una captura compartida no aumenta el progreso dos veces; conservar aparte
+  la cobertura por store/idioma. Procesada significa resultado terminal en la
+  fase, incluido fallo, no exito. Pendientes = total conocido menos procesadas;
+  incluye las URLs en curso o pausadas mientras no tengan resultado terminal.
+- Mostrar por separado bloqueos HTTP, timeouts, capturas insuficientes y otras
+  incidencias; ante una nueva incidencia indicar URL y motivo real. Durante
+  implementacion anadir convertidos, ya implementados, ausentes y bloqueados
+  como conteos de bloques, no mezclarlos con conteos de URLs.
+- Ante 429 informar de pausa global, espera de 330 s, comprobacion inicial o
+  sondeo adicional X/10 con espera de 30 s, y recuperacion o parada. No simular
+  una cuenta atras ni avances durante una espera sin evidencia nueva.
+- Si el usuario consulta como va, responder con el ultimo estado observado y
+  aclarar si no hay resultados nuevos, sin reiniciar trabajo ni llamadas de red.
+  Al detenerse, diferenciar pendientes de trabajo completado: URLs no visitadas
+  marcadas BLOCKED por parada no pasan a ser paginas inspeccionadas.
+
+Formato compacto orientativo, sustituyendo variables por datos reales:
+`[Fase | estado] Homes: H/T; pendientes: P. CLP: C/D (total provisional);
+pendientes conocidas: Q. Paginas activas: A/2. Cupo computable observado: R/12
+en 10 s. Incidencias: B bloqueos, N timeouts, I capturas insuficientes, O otras.
+URLs en curso/ultimo resultado: ...`
+
+Estos mensajes quedan consultables en el chat, no se incorporan al reporte
+minimo ni autorizan archivos de seguimiento, manifests, servicios o reportes
+adicionales. No declarar finalizado antes de validar las salidas autorizadas;
+si hay fallos, indicar parcial/bloqueado y conservar la cobertura pendiente.
 
 ## Salida
 
@@ -318,7 +556,8 @@ y homes totalmente implementadas. Esta adaptacion no cambia TRENDING.
 
 CLPBANNER: una seccion por home/store/idioma con los megamenus excluidos y, por
 megamenu, el arbol de CLP con nivel (principal, sublink, subsublink), nombre,
-`category[ID]`, enlace `Link` con URL absoluta y estado, segun su contrato. Solo check: sin HTML.
+`category[ID]`, enlace `Link` con URL absoluta y estado, segun su contrato (modo A; el
+modo B de CLPBANNER reporta por categoria y bloque segun su contrato). Solo check: sin HTML.
 Resumen raiz con CLP omitidas (Store ID, Category ID, motivo).
 CLPCONTENT usa ese mismo arbol por home/store/idioma y megamenu, con su prefijo,
 variante 2/3 y estados propios. ABSENT: "No se ha encontrado el bloque";

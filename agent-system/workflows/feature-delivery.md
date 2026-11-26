@@ -9,7 +9,7 @@ custom runtime or dependency installation in this template.
 The standalone `topsort` exception in [shared instructions](../../AGENTS.md)
 precedes this table only for that agent's homepage checks, authorized local or
 captured-live What's Trending/MENUBANNER/CLPBANNER/CLPCONTENT transformations into local copy/paste
-output, explicitly requested maintenance of those agent/skill contracts, and
+output and
 explicitly requested offline generators. MENUBANNER covers only the confirmed
 Beauty/Liquor/Accessories families, including missing-region creation under its
 contract; inventory still covers all navbar entries. CLPCONTENT reuses only the
@@ -21,6 +21,24 @@ or a deployment; preserve rendered URLs without inventing Magento directives.
 It runs its skills and focused self-review directly, without delegation or
 coordinator assignment; this is not independent approval. All other agents and
 changes outside that narrow scope retain the routes below.
+
+A separate explicit `topsort-magento` save command also permits standalone
+operational updates to existing Magento Content Blocks for category CLPBANNER
+SIMPLE/HERO only, under the [Magento skill](../../.github/skills/topsort-magento/SKILL.md).
+It requires manual login, explicit source-to-DIV/block/store-view mapping and
+affirmative confirmation of exact snippet/version, entire destination batch,
+assignments and environment (staging/testing or production). Implementing or
+generating reports is not save authority. No nested agents for these operations.
+The same skill also allows, on explicit user request for CLPBANNER mode B, a narrow
+read-only inventory of `banner-category-` Content Blocks (metadata only: no block
+content, export, edit or save) with the same manual login, confirmed DIV/environment
+and Admin network control; it is not save authority.
+This exception does not cover installing dependencies; the temporary `xlsxwriter`
+environment for the CLPBANNER Excel is a separate, express, per-request permission.
+Authoring/maintaining skills, permissions and agent-routing contracts remains
+**Sensitive**, including changes to this exception; it is not operational Topsort.
+Independent Tester, Security Auditor and Reviewer gates still apply to that
+maintenance; Planner is needed only for unsettled complexity/uncertainty.
 
 | Route | When | Specialists |
 | --- | --- | --- |

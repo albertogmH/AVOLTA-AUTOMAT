@@ -1,8 +1,10 @@
 # Contrato CLPBANNER
 
-Tipo y carpeta: `CLPBANNER`. Banner de imagen simple en la parte superior de las
-Category Landing Pages (CLP): paginas con el contenido de una categoria Magento
-enlazadas desde los megamenus de la home. Es el antes llamado "CLP hero banner".
+Tipo y carpeta: `CLPBANNER`. Banners superiores de Category Landing Pages (CLP):
+paginas con el contenido de una categoria Magento enlazadas desde los megamenus
+de la home. Dos variantes internas: imagen simple (`banner-image`) y hero con
+fondo, texto y boton (`hero-banner`). HERO no es otro componente, carpeta ni
+ampliacion del descubrimiento. El resto de banners complejos sigue NON_SIMPLE.
 Contrato de autoria estatico, no prueba de auction/SDK. No anadir atributos,
 clases, CSS ni comportamientos que no esten en la documentacion de Topsort o que
 el usuario no haya indicado.
@@ -27,11 +29,19 @@ Por cada home/store/idioma seleccionado:
 4. Enlaces a otro host, no categoria (PDP, buscador, PDF, marca) o no HTTPS:
    reportar sin visitar.
 
-Visita autorizada: abrir secuencialmente solo esas URLs del megamenu, mismo host
+Visita autorizada: abrir con un unico controlador de red solo esas URLs del
+megamenu, hasta dos paginas en curso tras el preflight y con cupo global, mismo host
 que la home seleccionada, HTTPS publico, validando cada redireccion. Es la unica
 excepcion a "no crawl": no seguir enlaces dentro de la CLP, banners, paginacion,
 filtros ni productos. Redireccion a otro host, home o pagina no categoria:
 BLOCKED para esa CLP. Un fallo no elimina el resto del lote.
+Aplicar [Control De Peticiones Y Recuperacion 429](../../topsort-checker/SKILL.md#control-de-peticiones-y-recuperacion-429)
+a todas las llamadas y recursos internos, con la exclusion static/media del
+VCL segun checker. Un 429 pausa toda la red, no solo esa CLP. Solo despues del
+preflight global secuencial pueden solaparse dos paginas bajo el mismo contador
+y trabajar hasta dos procesos locales sin red, segun [Procesamiento Paralelo Tras El Preflight](../../topsort-checker/SKILL.md#procesamiento-paralelo-tras-el-preflight).
+Una CLP compartida se captura una sola vez; la comparacion y escritura final
+esperan los resultados locales.
 
 ## Category ID
 
@@ -57,26 +67,37 @@ con imagen desktop `pagebuilder-mobile-hidden` y mobile `pagebuilder-mobile-only
 con link opcional; sin texto, CTA, boton, caption, overlay, slider, video ni
 varias imagenes.
 
+Hero compatible: un unico banner superior con fondo desktop/mobile identificable
+y region de texto/CTA que pueda mapearse a la plantilla Hero de este contrato,
+conservando contenido, enlaces, estilos, Row y variantes existentes. Puede ser
+una categoria padre (Beauty, Liquor, etc.), pero su nombre o nivel no demuestran
+compatibilidad. Los campos dinamicos vacios no impiden usar la variante.
+Sliders, videos, grids, multiples promos u otros layouts no representables sin
+perdida siguen NON_SIMPLE; seleccion incierta: AMBIGUOUS; fuente insuficiente:
+ERROR/BLOCKED. No convertir todos los antiguos NON_SIMPLE automaticamente.
+
 | Estado | Evidencia | Accion |
 | --- | --- | --- |
 | SKIPPED_ALREADY_TOPSORT | Tags Topsort reales en el bloque superior (incluso parciales o mirror) | "Ya esta implementado", sin HTML; parcial: "Estructura incompleta; sin cambios" |
 | SIMPLE_NO_TOPSORT | Banner simple sin tags Topsort | Convertir conservando imagen(es), alt y link |
+| HERO_NO_TOPSORT | Hero compatible con fondo, texto/CTA y fuente suficiente, sin tags Topsort | Convertir como variante HERO dentro de CLPBANNER, con su CSS |
 | NO_BANNER | Sin banner ni bloque de contenido superior | Sin HTML ni implementacion: la CLP se omite; solo se reporta "No hay banner" |
-| NON_SIMPLE | Banner complejo u otro bloque (slider, texto/CTA, varias imagenes, video, HTML libre, grid, etc.) | Reportar tipo observado; sin implementacion ni HTML |
+| NON_SIMPLE | Banner complejo no compatible con SIMPLE ni HERO (slider, video, grid, multiples promos u otro layout) | Reportar tipo observado; sin implementacion ni HTML |
 | AMBIGUOUS | Bloque no clasificable, simple mas otro contenido, imagen sin identificar | Reportar; sin implementacion |
 | ERROR/BLOCKED | Acceso, redireccion, sin Category ID, fuente insuficiente | Reportar motivo; sin implementacion |
 
 Tags en scripts, clases o fuera del bloque superior no cuentan. Check solo: sin
-HTML, ni siquiera para SIMPLE_NO_TOPSORT. NO_BANNER nunca genera HTML ni bloque
+HTML, ni siquiera para SIMPLE_NO_TOPSORT o HERO_NO_TOPSORT. NO_BANNER nunca genera HTML ni bloque
 vacio, ni en check ni en implementacion.
 
-El enlace es opcional: un banner existente sin anchor ni `ctaLink:href` no es
+Solo en la variante SIMPLE, el enlace es opcional: sin anchor ni `ctaLink:href` no es
 incompleto por ese motivo. Si hay anchor, comprobar su binding. No informar
 "falta link" por ausencia de destino, `href="#"` o implementacion vacia.
 Los bindings de imagen incorrectos siguen siendo incidencias reales.
 
 ## HTML De Autoria
 
+Esta seccion aplica solo a la variante SIMPLE, sin cambios por incorporar HERO.
 Plantilla oficial de Topsort. Mantener literales `context="true"`,
 `predefined="true"`, `rank="1"`, id `banner-image` y los dos bindings de imagen.
 El anchor y su `data-ts-field="ctaLink:href"` solo se incluyen al conservar un
@@ -123,6 +144,179 @@ Variables: `mainImage` (desktop), `mobileImage` (mobile), `altText`. Sustituir
 - Fuente live: usar URLs renderizadas, nunca inventar `{{media}}`/`{{store}}`.
   Fuente local con directivas Magento: preservarlas literalmente sin ejecutarlas.
 
+## Hero Dentro De CLPBANNER
+
+Plantilla suministrada por el usuario para HERO. Mantener `context="true"`,
+`id="hero-banner"`, un solo slot `predefined="true"` y `rank="1"`. No usar
+`banner-image`, `figure`, `ctaLink`, Swiper, CSS Trending ni width/height.
+Los destinos dinamicos vacios son validos: el nodo y binding deben existir,
+pero no requieren copy, URLs ficticias o placeholders. Los valores vacios del
+siguiente esquema son intencionales; conservar los valores reales de la fuente
+cuando existan, nunca sustituirlos por el contenido del ejemplo del usuario.
+
+```html
+<topsort-banner context="true" id="hero-banner">
+    <topsort-banner-slot rank="1" predefined="true">
+        <div class="brand-banner" data-ts-color="#fff" data-ts-field="color:data-ts-color">
+            <img
+                data-ts-field="mainImage:src, altText:alt"
+                src=""
+                alt=""
+                class="brand-banner__background-img desktop-version"
+            />
+            <img
+                data-ts-field="mobileImage:src, altText:alt"
+                src=""
+                alt=""
+                class="brand-banner__background-img mobile-version"
+            />
+            <div class="brand-banner__text">
+                <div class="brand-banner__text-inner">
+                    <span data-ts-field="headline:textContent" class="brand-banner__title h4"></span>
+                    <span data-ts-field="subtitle:textContent" class="brand-banner__subtitle d-none d-md-block"></span>
+                    <p data-ts-field="description:textContent"></p>
+                    <a data-ts-field="ctaText:textContent, target:href" class="brand-banner__btn" href=""></a>
+                </div>
+            </div>
+        </div>
+    </topsort-banner-slot>
+</topsort-banner>
+```
+
+### Fuente, Row Y Campos Dinamicos
+
+- Extraer las imagenes de fondo desktop/mobile de los atributos/estilos disponibles
+  sin descargarlas, segun Captura HTML del checker. No deducir una mobile a partir
+  de la desktop. Una URL intencionalmente vacia y mapeada es valida; una imagen
+  que existe pero cuya URL o variante no puede identificarse es fuente insuficiente.
+- Conservar headline, subtitle, descripcion, CTA, destino, alt, color real y
+  cualquier texto/enlace o atributo de accesibilidad existente. Anadir los nodos
+  dinamicos documentados vacios cuando falten, sin inventar contenido. No exigir
+  texto estatico por required TRUE del CSV ni reportar un campo dinamico vacio
+  como defecto. Distinguir siempre vacio intencional de captura incompleta.
+- Mantener literalmente los bindings del esquema, incluidos `subtitle:textContent`
+  y `altText:alt`; no intercambiar headline y ctaText ni target y ctaLink. Un
+  binding `variable:destino` identifica la variable y la propiedad/atributo a
+  actualizar; no exige rellenar ese destino con un default estatico.
+- Conservar el Row de Page Builder, sus wrappers, clases, atributos y CSS
+  existentes. Quitar SOLO sus imagenes de fondo desktop/mobile sustituidas por
+  las imagenes del hero y reemplazar su contenido seleccionado por el hero.
+  No borrar reglas completas, padding, dimensiones, colores ni estilos ajenos.
+  Si no se puede aislar esa eliminacion (por ejemplo, regla externa compartida
+  no disponible), pedir fuente de autoria y marcar BLOCKED; no afirmar que el
+  fondo original se ha retirado ni modificar CSS global/live.
+- Conservar wrappers `.container`, estilos inline, clases `brand-banner--dark`,
+  `brand-banner__btn--dark`, enlaces dentro de descripcion y variantes
+  loggedIn/guest o `data-bind` SOLO si ya existen en la fuente y se identifican
+  sin ambiguedad. No duplicar ramas ni insertar logica de login por copiar el
+  ejemplo. Varias ramas preservadas siguen dentro del unico slot rank 1.
+  No aplanar HTML de la descripcion a texto: preservar sus enlaces con el
+  binding documentado. La conversion estatica no garantiza su conservacion
+  despues de una actualizacion runtime mediante `textContent`.
+- Usar URLs renderizadas normales en capturas live, sin inventar widgets ni
+  directivas Magento. Si la fuente de autoria ya contiene `{{widget ...}}`,
+  `{{store ...}}` o `{{media ...}}`, preservarlas literalmente, sin ejecutarlas.
+  Aplicar la regla comun de href relativos; no copiar destinos o imagenes del
+  ejemplo a otras tiendas, categorias o idiomas.
+
+### CSS Hero Obligatorio Por Bloque
+
+Cada bloque HERO convertido lleva el siguiente `<style>` completo inmediatamente
+despues de `</topsort-banner>`, en el HTML y en el codigo identico del reporte.
+Conservar tambien los estilos originales indicados arriba. No aplicar este
+stylesheet al banner SIMPLE ni a CLPCONTENT. Aunque un HTML por megamenu agrupe
+varias CLP, cada hero mantiene su CSS para poder copiarlo de forma independiente
+desde su comentario Categoria; no moverlo a un archivo global ni deduplicarlo
+entre CLP. Si ya hay tags Topsort, no generar ni insertar CSS por iniciativa.
+
+```html
+<style>
+    .section-banner {
+        margin-left: auto;
+        margin-right: auto;
+        max-width: calc(100% - 4rem);
+    }
+
+    @media (max-width: 768px) {
+        .section-banner {
+            margin-left: -3rem;
+            margin-right: -3rem;
+            padding: 0 5rem !important;
+            max-width: unset;
+        }
+    }
+
+    .brand-banner {
+        font-size: 1.6rem;
+        line-height: 2.4rem;
+        position: static;
+        padding: 8.2rem 0;
+        color: #ffffff;
+    }
+
+    .brand-banner--dark {
+        color: inherit;
+    }
+
+    @media (max-width: 768px) {
+        .brand-banner {
+            padding: 3.5em 0;
+        }
+    }
+
+    .brand-banner__title {
+        font-size: 2.9rem;
+        font-weight: 300;
+        line-height: 4rem;
+        margin: 0px 0px 2.5rem;
+    }
+
+    @media (max-width: 768px) {
+        .brand-banner__title {
+            font-size: 2.6rem;
+            line-height: 3.8rem;
+        }
+    }
+
+    @media not all and (max-width: 768px) {
+        .brand-banner__text-inner {
+            max-width: 37.5rem;
+            padding-left: 10%;
+        }
+    }
+
+    .brand-banner__btn {
+        display: inline-block;
+        padding: 1.2rem 3rem;
+        background-color: #fff;
+        font-size: 1.6rem;
+        letter-spacing: 0.1rem;
+    }
+
+    .brand-banner__btn:hover {
+        text-decoration: underline;
+    }
+
+    .brand-banner__btn--dark {
+        background: #252525;
+        color: #fff !important;
+    }
+
+    @media only screen and (max-width: 640px) {
+        div.section-banner {
+            margin: 0px !important;
+            padding: 20% !important;
+        }
+    }
+
+    @media (max-width: 768px) {
+        a.brand-banner__btn {
+            margin-top: 0em;
+        }
+    }
+</style>
+```
+
 ## URLs Relativas (Regla Comun)
 
 Todo `href` generado (en CLPBANNER, TRENDING y MENUBANNER) que apunte al mismo
@@ -134,9 +328,10 @@ stores, resolver siempre contra la home: relativo y absoluto equivalentes son
 iguales; diferencias de Store ID en el path siguen siendo diferencias reales.
 Aplica solo a nuevas generaciones; no reescribir salidas anteriores.
 
-## Entrega Por Store E Idioma
+## Entrega Por Store E Idioma (Modo A)
 
-Misma estructura TRENDING: `CLPBANNER-[host]/report.md` unico en la carpeta padre y,
+Modo A (ver [Modos De Reporte](#modos-de-reporte-a-y-b)); el modo B usa su propia
+estructura por DIV. Misma estructura TRENDING: `CLPBANNER-[host]/report.md` unico en la carpeta padre y,
 en `[idioma]/`, solo HTML. Los grupos equivalentes entre idiomas usan `shared/`,
 tambien solo con HTML. HTML por megamenu (seccion), nunca por CLP:
 `[SECCION]-store-[IDs]-[idioma].html`; `SECCION` = nombre del megamenu en
@@ -170,7 +365,11 @@ son metadatos, no cambios al contenido del banner.
 `Cat[ID]` es el Category ID del breadcrumb de esa CLP; el nombre general y la fecha
 siguen la regla comun del implementer. Se copia a Magento desde el comentario
 Categoria, incluyendo WPP y su bloque, nunca el informativo. Solo entran CLP
-convertidas (SIMPLE_NO_TOPSORT); NO_BANNER no entra.
+convertidas (SIMPLE_NO_TOPSORT o HERO_NO_TOPSORT); NO_BANNER no entra.
+Indicar variante SIMPLE/HERO en el reporte. Cada bloque conserva Categoria/WPP
+y su HTML de reemplazo, incluido Row cuando corresponda y CSS propio de HERO.
+Los IDs de banners se validan por la pagina CLP a la que se copiara cada bloque,
+no como si todo el archivo por megamenu fuera una unica pagina publicable.
 
 `report.md`: una seccion por store/idioma (encabezado, `Idioma`, `Resumen`), la
 lista de megamenus excluidos y, por cada megamenu, titulo `NOMBRE (Category ID:N)`
@@ -191,7 +390,8 @@ NON_SIMPLE/AMBIGUOUS, motivo para BLOCKED, "duplicada de ..." si procede). Despu
 del arbol, el codigo COMPLETO del HTML de la seccion en un bloque fenced `html`,
 identico al archivo. No tablas de implementacion. Comparar tambien entre idiomas
 y compartir HTML si coinciden megamenu/Category IDs, estados, orden, imagenes
-desktop/mobile, alt, textos del banner, links resueltos y estructura funcional.
+desktop/mobile, alt, textos del banner, links resueltos y estructura funcional,
+incluidas variante SIMPLE/HERO, color, Row/CSS y ramas loggedIn/guest si existen.
 El idioma y los nombres traducidos de categoria usados solo como metadatos no
 impiden agrupar; diferencias reales en alt/textos/URLs si lo impiden. No eliminar
 idioma o Store ID de los destinos para forzar igualdad. Un archivo comun por
@@ -200,16 +400,161 @@ vez y enlaces directos desde cada store. Resumen raiz:
 CLP omitidas (ya implementadas, NO_BANNER, NON_SIMPLE, AMBIGUOUS, BLOCKED) con Store ID,
 Category ID y motivo. Chat: misma estructura sin archivos.
 
+## Modos De Reporte (A Y B)
+
+CLPBANNER tiene dos modos de reporte. Antes de capturar, el agente ofrece ambos y
+recomienda B; el usuario elige. Solo CLPBANNER: el resto de tipos no cambia.
+
+- **Modo A, sin Magento (store por store).** Comportamiento de
+  [Entrega Por Store E Idioma](#entrega-por-store-e-idioma-modo-a), sin cambios de
+  contenido. Se usa si el usuario no quiere iniciar sesion en Magento o declina el login.
+- **Modo B, con Magento (por categoria y bloque).** Preferido y mas rapido: ahorra
+  llamadas. Requiere que el usuario haga el login manual y acepte un inventario de
+  SOLO LECTURA del Admin, segun
+  [Inventario De Bloques (Solo Lectura)](../../topsort-magento/SKILL.md#inventario-de-bloques-solo-lectura).
+  La oferta describe ese alcance (solo metadatos de bloques `banner-category-`, sin
+  abrir bloques ni guardar, paginacion a 200 que el Admin puede recordar; se puede
+  pedir "B sin cambiar la paginacion") y elegir B
+  tras ella ES la aceptacion explicita: no se pide una segunda confirmacion. Este es
+  el texto canonico del alcance; agente y skill remiten aqui. Si el usuario ya
+  nombra B en el pedido, se enuncia ese alcance en una linea informativa antes de
+  abrir el Admin, sin otra confirmacion. DIV y
+  entorno los declara el usuario; si faltan en el pedido, se piden en una unica
+  pregunta breve, nunca se infieren. Sin eleccion de B o con inventario BLOCKED,
+  ofrecer el modo A y esperar confirmacion; el inventario no autoriza guardar.
+
+### Uso Del Mapa En La Captura (Modo B)
+
+Con el mapa, la unidad de trabajo es la CATEGORIA/BLOQUE, no la tienda: se recogen
+todas las categorias de los megamenus con el descubrimiento de este contrato y el
+mapa indica que bloques hay que cambiar.
+
+- El inventario de megamenus (solo home) se hace en TODAS las homes seleccionadas,
+  para no perder categorias que existan solo en una tienda; solo las CLP se muestrean.
+- Bloque All Store Views: una tienda de referencia por categoria mas una muestra
+  de consistencia (1-2 tiendas). Bloque con alcance por vistas: una tienda por bloque.
+- Los limites de red, el preflight y el descubrimiento acotado no cambian.
+  Contradicciones entre web y mapa: discrepancia reportada, no asumida.
+- Lo que no vive en bloques `banner-category-` sigue por tienda/home con su formato
+  normal: MENUBANNER, TRENDING, CLPCONTENT y el HERO de landing (contenido de la
+  pagina de categoria, no un bloque `banner-category-`; en modo B va por tienda).
+
+### Formato Del Modo B
+
+Carpeta unica POR DIV: `topsortGeneration/[fecha]/CLPBANNER-div[N]/` (varias DIV en
+un pedido = una carpeta por DIV; el modo A mantiene `CLPBANNER-[host]`). El resumen
+raiz y el reporte raiz del pedido apuntan a esta carpeta para CLPBANNER.
+
+`report.md`: lista de ficheros HTML al inicio (enlaces, sin duplicar el codigo al
+final) y, por megamenu, UNA lista plana de categorias. Cada entrada:
+
+`[ID] - nombres en cada idioma (ruta padre) - [Link](URL) - estado(s) por tienda resumido(s)`
+
+Si hay que implementar, se anade en una linea propia (sub-item) justo debajo de la
+cabecera `TO IMPLEMENT (SIMPLE): block <id> (<alcance>) [Block link](URL) for <tiendas> - enlace al HTML`
+(o `TO IMPLEMENT (HERO): landing content for <tiendas>`, sin id de bloque Magento ni
+Block link) y el CODIGO del banner dentro de la propia entrada en un bloque fenced `html`, con los
+comentarios `<!-- Categoria ... -->` y `<!-- WPP Cat[ID] ... -->`. Nunca en la misma
+linea que la cabecera. `Block link` es la URL de edicion del bloque en el Admin
+aprobado de la DIV, construida con el block ID real:
+`[origen Admin aprobado]cms/block/edit/block_id/[ID]/` (por ejemplo
+`https://div8.shopdutyfree.com/adminpanel/cms/block/edit/block_id/1179/`). Es solo
+una referencia de navegacion: no autoriza guardar ni abrir el Admin automaticamente,
+y sin block ID confirmado no se genera. Con mas de una
+implementacion (varios bloques/alcances/HERO por tienda), cada una va en una linea
+`Implementation i/n` con su bloque, tiendas y codigo; con una sola no hace falta.
+Las tiendas solo se listan donde su estado difiere. Los huecos ("no enabled
+banner-category block covers these store views") y las discrepancias van en lineas
+aparte. Los fences dentro de la lista se alinean con el contenido del item para renderizar:
+
+````markdown
+- [95] - Liquor (EN) / Licores (ES) (Home) - [Link](https://madrid.shopdutyfree.com/es/18/liquor) - SIMPLE_NO_TOPSORT
+  - TO IMPLEMENT (SIMPLE): block 312 (All Store Views) [Block link](https://div2.shopdutyfree.com/adminpanel/cms/block/edit/block_id/312/) for Madrid ES, Madrid EN - Open HTML
+  ```html
+  <!-- Categoria Liquor / Licores -->
+  <!-- WPP Cat95 Madrid 06/11/26 Topsort -->
+  <topsort-banner id="banner-image" context="true">...</topsort-banner>
+  ```
+````
+
+Carpetas de HTML segun el alcance Magento, con la misma cabecera informativa, los
+comentarios Categoria/WPP, el CSS HERO por bloque y los `href` relativos vigentes:
+
+| Alcance | Ruta | Contenido |
+| --- | --- | --- |
+| Bloques All Store Views | `all-store-views/[SECCION]-[CategoryID del megamenu].html` | Una cabecera con las tiendas del pedido |
+| Bloques con alcance por vistas | `scoped-blocks/[SECCION]-store-[IDs]-[idiomas].html` | Tiendas e idiomas del bloque, ordenados con `_` |
+| HERO (contenido de landing) | `landing-hero/[SECCION]-[host]-store-[ID]-[idioma].html` | Un fichero por tienda, con el host en el nombre |
+
+En modo B el HTML de un HERO va siempre en `landing-hero/` por tienda, porque es
+contenido de la pagina de categoria; no cambia su estado `HERO_NO_TOPSORT` ni su
+clasificacion. Un hero que viviera dentro de un bloque `banner-category-` queda
+fuera de este formato: se reporta sin HTML (AMBIGUOUS) hasta tener su fuente de
+autoria. Los ficheros de `landing-hero/` no son destino de guardado con
+[topsort-magento](../../topsort-magento/SKILL.md) sin un mapping explicito del
+usuario. Los nombres de `all-store-views/` siguen la misma
+regla de colision que el modo A (`[SECCION]-[CategoryID del megamenu].html`); antes de
+escribir se valida que no haya colisiones de nombre y no se sobrescribe ninguna salida
+existente.
+
+### Excel De Checklist (Opcional)
+
+Con entrega MD de CLPBANNER se ofrece por defecto, y el usuario puede declinarlo:
+`CLPBANNER-[div|host]-checklist.xlsx` en la raiz de la ejecucion
+(`topsortGeneration/[fecha]/`, junto al `report.md` raiz), con checkboxes nativos. Es un anadido OPCIONAL que no altera el comportamiento del
+modo A (si se genera en modo A: filas por tienda x categoria y la misma estructura
+de pestanas). Las categorias se muestran como `[ID] - [Nombre]`. Orden de pestanas:
+1 Summary, 2 To implement, 3 Review.
+
+- **Summary:** estadisticas SIMPLE/HERO (por implementar, implementado, % con
+  formulas); GRAFICO CIRCULAR implementado vs pendiente junto a la tabla del
+  porcentaje; tabla "Coverage by store" (categoria x tiendas, done/pending por
+  formulas ligadas a los checkboxes, `-` si no aplica).
+- **To implement:** una fila por implementacion. Modo B: por bloque, con Megamenu,
+  Category, tipo, bloque Magento, columna `Block link` justo despues (celda con el
+  texto `LINK` y la URL de edicion del bloque; `n/a` en HERO), alcance, tiendas
+  cubiertas, enlace al HTML,
+  checkbox Implemented y Notes. Modo A: por tienda x categoria.
+- **Review:** ambiguas, no simples, timeouts y huecos, sin checkbox.
+
+Se genera con un script local desechable con `xlsxwriter`, que NO esta instalado:
+no instalar dependencias en el proyecto. Requiere permiso expreso del usuario, por
+pedido, tras mostrarle la version fija de `xlsxwriter` y la ruta del entorno temporal
+(fuera del repo) ANTES de instalar; el entorno temporal se borra despues. Sin permiso,
+omitir el Excel e informarlo. Neutralizacion de datos no confiables (titulos,
+identifiers, nombres de vista, textos y URLs leidos del Admin o de la web): todo
+valor procedente del Admin o de la web se escribe con escritura explicita de cadena
+(`write_string`, nunca como formula) y, si empieza por `=`, `+`, `-`, `@`, tabulador o
+retorno de carro, se prefija con comilla simple. Las formulas legitimas quedan solo
+en celdas generadas por el script, los enlaces a HTML son solo rutas locales
+relativas y el unico enlace externo permitido es el `Block link`, construido solo
+con el origen Admin aprobado y el block ID numerico. En comentarios HTML
+y reportes se escapa `-->` y el Markdown de esos valores. El Excel no autoriza guardar
+en Magento ni publicar.
+
 ## Template Y Revision Propia
 
-[CSV canonico](../assets/clp-banner.csv): once columnas, tres campos; required TRUE:
+[CSV SIMPLE](../assets/clp-banner.csv): once columnas, tres campos; required TRUE:
 mainImage, mobileImage; FALSE: altText. El `ctaLink:href` de la plantilla es un
 binding del anchor y no figura en el CSV; no anadirlo sin confirmacion del usuario.
 CSV entregado no autoriza importacion.
 
-Check enfocado: megamenu de Brands excluido; links solo de listas de megamenu;
+[CSV HERO](../assets/hero-banner.csv): conservar el adjunto del usuario sin
+anadir ni renombrar campos; once columnas, ocho variables. TRUE: headline,
+mainImage, mobileImage, description, ctaText, target. FALSE: ctaAriaLabel, color.
+El HTML suministrado tiene bindings subtitle y altText que no figuran en este
+CSV, y no tiene mapping de ctaAriaLabel. Conservar ambos contratos tal cual,
+sin inventar fields ni anadir `ctaAriaLabel:aria-label`; no presentar el CSV
+como esquema exhaustivo de los bindings ni exigir defaults CMS. Una importacion
+o ajuste del template creativo requiere resolver esa discrepancia con el usuario.
+No usar el CSV SIMPLE para validar HERO ni viceversa.
+
+Check comun enfocado: megamenu de Brands excluido; links solo de listas de megamenu;
 sin URLs/Category IDs repetidos; estado por CLP segun tabla; ID unico por pagina;
-dos bindings de imagen y atributos literales de las nuevas salidas; anchor y
+NO_BANNER y NON_SIMPLE sin HTML; heroes compatibles no omitidos solo por contener
+texto/CTA; fuentes insuficientes bloqueadas y tags previos omitidos sin reparacion.
+
+Check SIMPLE: dos bindings de imagen y atributos literales de las nuevas salidas; anchor y
 `ctaLink:href` solo si habia enlace original; `figure`
 directamente en el slot para banners originales sin enlace; `src` sustituidos;
 sin HTML para CLP NO_BANNER; links relativos y opcionales en fuentes existentes;
@@ -217,3 +562,14 @@ comentario Categoria inmediatamente antes de WPP `Cat[ID]`, con nombre real e
 ID del breadcrumb; equivalencia entre stores/idiomas y metadatos de todos sus
 miembros; arbol y niveles correctos; codigo del reporte igual al HTML;
 segunda conversion omite CLP con tags. No afirmar ejecucion CMS, subasta o SDK.
+
+Check HERO: `hero-banner`, context true, un slot predefined rank 1; mappings
+de color, ambas imagenes/alt, headline, subtitle, description y CTA/target
+exactos; nodos dinamicos vacios validos, sin placeholders inventados; contenido,
+URLs, color, accesibilidad, Magento, Row, estilos y ramas existentes conservados,
+salvo las imagenes de fondo del Row sustituidas de forma acotada; stylesheet
+completo una vez por hero tras su cierre. No doble wrapping ni nuevos bloques
+ausentes; segunda conversion SKIPPED_ALREADY_TOPSORT. Comprobar variante y
+CSS en comparacion/agrupacion, metadatos Categoria/WPP y codigo del reporte
+identico al HTML. Sin fuente de autoria suficiente, no afirmar fidelidad CMS
+ni validar carga de imagenes, login, SDK o actualizacion dinamica.

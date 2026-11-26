@@ -10,10 +10,20 @@ transformacion local autorizada; no publicar, instalar SDK ni importar creatives
 Reutilizar exclusivamente Descubrimiento Desde La Home y Category ID del
 [contrato CLPBANNER](./clp-banner.md): todas las listas de enlaces del navbar,
 menos Brands/Brand Boutique, con menu padre y niveles, URL y Category ID
-deduplicados. Visitar secuencialmente solo esas CLP HTTPS del mismo host y
+deduplicados. Visitar con un unico controlador de red y hasta dos paginas en
+curso tras el preflight, con cupo global, solo esas CLP HTTPS del mismo host y
 store/idioma autorizado, validar redirecciones antes de seguir y no seguir
 enlaces de columnas, banners, productos, filtros o paginacion. Resolver tiendas
 en DB solo lectura y conservar la seleccion exacta del checker.
+Aplicar [Control De Peticiones Y Recuperacion 429](../../topsort-checker/SKILL.md#control-de-peticiones-y-recuperacion-429)
+a todas las llamadas y recursos internos, con la exclusion static/media del VCL
+segun checker; cualquier 429 pausa toda la red. Ambas paginas comparten el
+mismo contador, nunca dos cupos independientes.
+Se permiten hasta dos procesos locales sin red solo despues del preflight
+global secuencial, segun [Procesamiento Paralelo Tras El Preflight](../../topsort-checker/SKILL.md#procesamiento-paralelo-tras-el-preflight).
+Reutilizar la captura autorizada de cada CLP para CLPBANNER y CLPCONTENT cuando
+ambos se soliciten, manteniendo decisiones separadas; esperar los procesos locales
+antes de comparar grupos y escribir salidas mediante un unico escritor.
 
 El Category ID procede de la clase `category[ID]` del ultimo breadcrumb, nunca
 del Store ID ni de un nombre inferido. Fuente incompleta, redireccion insegura,

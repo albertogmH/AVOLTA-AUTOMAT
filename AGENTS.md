@@ -38,7 +38,7 @@ or scaffold an application without a concrete project request.
 - Standalone `topsort` is a user-requested exception to the delegation pipeline:
   check homepage URLs/store selections, transform existing authorized local or
   captured live What's Trending, MENUBANNER, CLPBANNER or CLPCONTENT HTML into local CMS copy/paste
-  output, maintain their agent/skill contracts as explicitly requested, and create local
+  output, and create local
   offline generators only when requested. MENUBANNER inventories all navbar entries
   but transforms only confirmed Beauty/Liquor/Accessories; confirmed missing regions
   in those families may get three no-fallback slots under its contract. CLPBANNER
@@ -52,8 +52,26 @@ or scaffold an application without a concrete project request.
   It executes checker, implementer and one focused structural self-review itself,
   never invokes other agents or requires an orchestrator. Self-review is not
   independent QA/security approval; report actual checks and unresolved blockers.
-  Preserve content, sources and authorization boundaries. This exception does
-  not cover publishing, SDK/dependency changes, DB writes or other block types,
+  Preserve content, sources and authorization boundaries. A separate explicit
+  `topsort-magento` save command may update existing Magento Content Blocks only
+  for category CLPBANNER SIMPLE/HERO under the
+  [Magento skill](.github/skills/topsort-magento/SKILL.md): manual browser login,
+  exact source-to-DIV/block/store-view mapping and affirmative confirmation bound
+  to snippet/version, full batch/destinations and explicit environment, including
+  staging/testing or production. No implicit save from implement/report generation.
+  The same Magento skill also allows, on explicit user request for CLPBANNER mode B,
+  a narrow read-only inventory of `banner-category-` Content Blocks (metadata only:
+  no block content, no export, no edit, no save): manual browser login, confirmed
+  DIV and environment, and the Admin network control. It grants no save permission.
+  `topsort-magento` save/inventory operations remain standalone, without nested agents.
+  This exception does not cover installing dependencies; the temporary
+  `xlsxwriter` environment for the CLPBANNER Excel is a separate, express,
+  per-request permission.
+  Authoring or changing
+  skills, permissions or routing contracts (including this exception) remains
+  Sensitive under the delivery workflow, not the operational exception.
+  Outside that narrow confirmed save, this exception does not cover publishing,
+  SDK/dependency changes, DB writes or other block types,
   and does not change other agents' delivery requirements. Outside this scope,
   stop and ask the user; do not delegate automatically.
 - Use [the delivery workflow](agent-system/workflows/feature-delivery.md) for implementation work.
