@@ -33,8 +33,10 @@ The same skill also allows, on explicit user request for CLPBANNER mode B, a nar
 read-only inventory of `banner-category-` Content Blocks (metadata only: no block
 content, export, edit or save) with the same manual login, confirmed DIV/environment
 and Admin network control; it is not save authority.
-This exception does not cover installing dependencies; the temporary `xlsxwriter`
-environment for the CLPBANNER Excel is a separate, express, per-request permission.
+This exception does not cover installing dependencies; `xlsxwriter` is pinned in
+`requirements.txt` and is used for the CLPBANNER Excel when already installed in the
+project environment, but installing it when missing is a separate, express,
+per-request permission.
 Authoring/maintaining skills, permissions and agent-routing contracts remains
 **Sensitive**, including changes to this exception; it is not operational Topsort.
 Independent Tester, Security Auditor and Reviewer gates still apply to that

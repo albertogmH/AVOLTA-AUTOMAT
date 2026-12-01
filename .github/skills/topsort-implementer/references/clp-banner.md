@@ -400,6 +400,50 @@ vez y enlaces directos desde cada store. Resumen raiz:
 CLP omitidas (ya implementadas, NO_BANNER, NON_SIMPLE, AMBIGUOUS, BLOCKED) con Store ID,
 Category ID y motivo. Chat: misma estructura sin archivos.
 
+## Plantilla Vacia Para Copiar (Reporte MD)
+
+Todo `report.md` de CLPBANNER (modo A y B) incluye UNA sola vez, al principio, con este
+orden: titulo, resumen, plantilla y despues la lista de HTML/megamenus (en modo A, el
+`report.md` de `CLPBANNER-[host]/`, antes de la primera seccion de store), una seccion
+con el encabezado literal `## CLPBANNER copy/paste attachment - empty SIMPLE template` con una frase
+(plantilla reutilizable; rellenar imagenes y alt antes de usarla; no es una
+implementacion de ninguna categoria `NO_BANNER`) y UN bloque fenced `html` con
+EXACTAMENTE la plantilla de abajo (corregida por el usuario: comentario
+`WPP BANNER CATEGORY`, `data-ts-no-fallback` en el slot, y `figure` con
+`data-content-type`, `data-appearance`, `data-element` y `data-pb-style`). Las URLs
+de imagen son solo de ejemplo (no se veran): se mantienen tal cual, igual que
+`alt=""`; sin anchor ni `ctaLink:href`; bindings intactos. No se repite por
+megamenu, categoria ni tienda, y no se incluye en los HTML por alcance. En chat sin
+archivos se ofrece igual, una sola vez. El idioma de las etiquetas sigue el del
+reporte pedido. Esta plantilla (y cualquier "empty banner" pedido) usa esta forma,
+no la de [HTML De Autoria](#html-de-autoria).
+
+```html
+<!-- WPP BANNER CATEGORY -->
+<topsort-banner id="banner-image" context="true">
+    <topsort-banner-slot rank="1" predefined="true" data-ts-no-fallback>
+        <figure
+            data-content-type="image"
+            data-appearance="full-width"
+            data-element="main"
+            data-pb-style="HBQNFU8">
+            <img
+                class="pagebuilder-mobile-hidden"
+                src="https://mediafiles.shopdutyfree.com/plpherobanners/PLP_Hero_Special_DT_Banner3.png"
+                alt=""
+                data-ts-field="mainImage:src, altText:alt"
+            />
+            <img
+                class="pagebuilder-mobile-only"
+                src="https://mediafiles.shopdutyfree.com/plpherobanners/PLP_Hero_Special_MB_Banner3.png"
+                alt=""
+                data-ts-field="mobileImage:src, altText:alt"
+            />
+        </figure>
+    </topsort-banner-slot>
+</topsort-banner>
+```
+
 ## Modos De Reporte (A Y B)
 
 CLPBANNER tiene dos modos de reporte. Antes de capturar, el agente ofrece ambos y
@@ -439,14 +483,55 @@ mapa indica que bloques hay que cambiar.
   normal: MENUBANNER, TRENDING, CLPCONTENT y el HERO de landing (contenido de la
   pagina de categoria, no un bloque `banner-category-`; en modo B va por tienda).
 
+### Cobertura Del Muestreo (Modo B)
+
+El muestreo ahorra visitas, nunca deja paginas sin decidir. Antes de cerrar el
+modo B, construir y comprobar la matriz categoria x bloque Magento (con su
+alcance) x tiendas, usando la resolucion por Category ID del mapa:
+
+1. **Toda categoria descubierta en cualquier home** tiene al menos una CLP visitada
+   (en una tienda donde exista), o queda BLOCKED/pendiente con motivo. Una
+   categoria que solo aparece en algunas tiendas se visita en una de ellas.
+2. **Todo bloque del mapa** (All Store Views o por vistas) queda cubierto por una
+   tienda de referencia; un bloque por vistas cubre solo sus vistas, y cada
+   bloque distinto que pise al All Store Views en una vista cuenta como bloque
+   propio con su propia visita. Mismo identifier con varios bloques: uno por bloque.
+   El HERO de landing no vive en un bloque: si una CLP de referencia o de muestra
+   es HERO (o hay duda de que una tienda no lo sea), cada tienda afectada se visita.
+3. **Muestra de consistencia** (1-2 tiendas por bloque All Store Views): elegir
+   tiendas distintas en idioma, terminal o host. Si la muestra difiere de la
+   referencia (estado, imagen, texto, link o estructura), no extrapolar: visitar
+   mas tiendas del bloque hasta explicar la diferencia o cubrirlas todas.
+4. **Cualquier duda se resuelve pidiendo la pagina**: hueco o vista sin mapear,
+   discrepancia web/mapa, NO_BANNER con bloque habilitado o al reves, AMBIGUOUS,
+   identidad incierta o categoria sin Category ID fiable en una tienda/CLP aun no
+   visitada. Se captura la CLP de esa tienda (con los mismos limites de red,
+   preflight y descubrimiento acotado) en vez de suponer; para esa categoria/tienda
+   el trabajo equivale al modo A. Esto nunca repite una URL ya capturada: una
+   captura insuficiente, redireccion invalida, 403 o timeout de una CLP ya
+   intentada queda ERROR/BLOCKED (las CLP no se reintentan, solo se reportan), y la
+   duda se resuelve visitando OTRA tienda del mismo bloque o listandola en Review.
+   Todas las visitas adicionales se limitan a las homes seleccionadas y a las CLP
+   descubiertas en sus megamenus, mismo host y HTTPS; sin crawl nuevo ni destinos
+   ampliados.
+5. **Sin extrapolar silenciosamente.** Una tienda no visitada solo hereda el
+   estado de su bloque si el mapa la asigna con certeza a un bloque ya visitado;
+   en otro caso se visita o se lista en Review como no verificada por muestreo.
+6. **Resumen de cobertura** en el `report.md`: categorias descubiertas/resueltas,
+   bloques del mapa/cubiertos, tiendas visitadas y heredadas (con su bloque), y
+   pendientes/BLOCKED con motivo. Un bloque del mapa sin ninguna categoria
+   descubierta se lista como no verificado. No declarar el modo B completo si alguna
+   categoria o bloque carece de CLP visitada o de motivo registrado.
+
 ### Formato Del Modo B
 
 Carpeta unica POR DIV: `topsortGeneration/[fecha]/CLPBANNER-div[N]/` (varias DIV en
 un pedido = una carpeta por DIV; el modo A mantiene `CLPBANNER-[host]`). El resumen
 raiz y el reporte raiz del pedido apuntan a esta carpeta para CLPBANNER.
 
-`report.md`: lista de ficheros HTML al inicio (enlaces, sin duplicar el codigo al
-final) y, por megamenu, UNA lista plana de categorias. Cada entrada:
+`report.md`: tras el resumen y la unica
+[plantilla vacia](#plantilla-vacia-para-copiar-reporte-md), la lista de ficheros HTML
+(enlaces, sin duplicar el codigo al final) y, por megamenu, UNA lista plana de categorias. Cada entrada:
 
 `[ID] - nombres en cada idioma (ruta padre) - [Link](URL) - estado(s) por tienda resumido(s)`
 
@@ -477,6 +562,20 @@ aparte. Los fences dentro de la lista se alinean con el contenido del item para 
   ```
 ````
 
+Categorias a crear (modo B): las categorias `NO_BANNER` inspeccionadas en TODAS las
+tiendas seleccionadas, sin ningun bloque `banner-category-` que las cubra (ni siquiera deshabilitado), se
+consideran banners nuevos SIMPLE a crear de cero, uno por categoria, siempre en
+All Store Views (una sola vez para todas las vistas). Siguen sin HTML ni
+implementacion por categoria en el reporte: la plantilla unica de
+[Plantilla Vacia Para Copiar](#plantilla-vacia-para-copiar-reporte-md) es el contenido
+que se usa. Esas categorias son tareas manuales salvo que, tras guardar en los bloques
+existentes, el usuario confirme la pregunta de
+[Creacion De Bloques Nuevos](../../topsort-magento/SKILL.md#creacion-de-bloques-nuevos-clpbanner-simple),
+que las crea con topsort-magento. Un bloque existente que no se ve (deshabilitado,
+hueco de vistas) no entra: se reporta. Una categoria `NO_BANNER` solo en
+algunas tiendas, o `BLOCKED`/`NON_SIMPLE`/`AMBIGUOUS`, no entra en esa lista: va a
+Review. El resumen del `report.md` indica cuantas categorias se recomienda crear.
+
 Carpetas de HTML segun el alcance Magento, con la misma cabecera informativa, los
 comentarios Categoria/WPP, el CSS HERO por bloque y los `href` relativos vigentes:
 
@@ -499,29 +598,69 @@ existente.
 
 ### Excel De Checklist (Opcional)
 
-Con entrega MD de CLPBANNER se ofrece por defecto, y el usuario puede declinarlo:
+Con entrega MD de CLPBANNER se ofrece por defecto, y el usuario puede declinarlo; aceptarlo
+(o pedir el Excel) es la peticion expresa del script local y del fichero fuera del paquete
+MD + HTML, y no autoriza guardar nada en Magento:
 `CLPBANNER-[div|host]-checklist.xlsx` en la raiz de la ejecucion
-(`topsortGeneration/[fecha]/`, junto al `report.md` raiz), con checkboxes nativos. Es un anadido OPCIONAL que no altera el comportamiento del
-modo A (si se genera en modo A: filas por tienda x categoria y la misma estructura
-de pestanas). Las categorias se muestran como `[ID] - [Nombre]`. Orden de pestanas:
-1 Summary, 2 To implement, 3 Review.
+(`topsortGeneration/[fecha]/`, junto al `report.md` raiz), con checkboxes nativos. Es un
+anadido OPCIONAL que no altera el comportamiento del modo A (si se genera en modo A:
+filas por tienda x categoria y las pestanas Summary, To implement y Review: To create
+se omite en modo A, que no usa el inventario Magento). Orden
+OBLIGATORIO de pestanas: 1 Summary, 2 To implement, 3 To create (solo modo B), 4 Review; en
+`xlsxwriter` el orden es el de creacion de las hojas, asi que se crean en ese orden
+(Summary primero, rellenandola al final) y se verifica `sheetnames`. Las
+categorias se muestran como `[ID] - [Nombre]` en una sola columna, nunca separadas en
+ID y nombre. Codigo de colores unico en todo el libro: implemented verde (`#E2F0D9`/
+`#70AD47`), created azul (`#DDEBF7`/`#4472C4`), pending amarillo (`#FFF2CC`/`#FFC000`),
+tambien en celdas con formato condicional y en el grafico.
 
-- **Summary:** estadisticas SIMPLE/HERO (por implementar, implementado, % con
-  formulas); GRAFICO CIRCULAR implementado vs pendiente junto a la tabla del
-  porcentaje; tabla "Coverage by store" (categoria x tiendas, done/pending por
-  formulas ligadas a los checkboxes, `-` si no aplica).
+- **Summary:** UNA sola tabla global (una fila `CLPBANNER`, no una fila por tipo ni por
+  workstream) con `To implement`, `Implemented`, `Created`, `Pending` y `Progress`.
+  `To implement` es el total de tareas del libro (filas de la pestana To implement + filas de
+  To create); el nombre se mantiene a proposito, es la unica tabla global y no se separa por tipo;
+  `Pending` = To implement - Implemented - Created; `Progress` = (Implemented +
+  Created) / To implement, con `IF(total=0,0,...)`. Solo `Progress` lleva formato `0%`;
+  los conteos usan formato `0`, nunca porcentaje (error visto: conteos mostrados como
+  `4300%`). Los formatos de celda se asignan por columna, no se copian de la columna
+  `Progress`. GRAFICO CIRCULAR/anillo con tres porciones (Implemented, Created, Pending)
+  junto a la tabla, con valores en cache escritos en las formulas para que se vea
+  correcto antes del primer recalculo. Debajo, "Coverage by store" (categoria x tiendas,
+  done/pending por formulas ligadas a los checkboxes de To implement; pending amarillo,
+  done verde) y, solo en modo B, debajo de esa, la tabla de creacion con cabeceras `Category [ID] -
+  [Name]`, `Megamenu`, `Created`, en ese orden, igual que Coverage by store (una fila
+  por categoria de To create, sin Type, sin columna por tienda; `created` azul /
+  `pending` amarillo ligados al checkbox de To create). En la pestana To create el
+  orden sigue siendo `Megamenu`, `Category [ID] - [Name]`, `Created`.
+  Inmovilizar (freeze panes) SOLO las filas 1 y 2 de Summary (titulo y subtitulo,
+  `freeze_panes(2, 0)`); no inmovilizar la cabecera de la tabla `Component` ni el
+  titulo del grafico, que deben desplazarse con la hoja.
 - **To implement:** una fila por implementacion. Modo B: por bloque, con Megamenu,
   Category, tipo, bloque Magento, columna `Block link` justo despues (celda con el
   texto `LINK` y la URL de edicion del bloque; `n/a` en HERO), alcance, tiendas
-  cubiertas, enlace al HTML,
-  checkbox Implemented y Notes. Modo A: por tienda x categoria.
+  cubiertas, enlace al HTML, checkbox Implemented y Notes. Modo A: por tienda x categoria.
+- **To create (modo B):** banners SIMPLE a crear de cero, una fila por categoria de
+  [Categorias a crear](#formato-del-modo-b). Arriba, la linea literal `Recommended: create in
+  All Store Views`, seguida de una frase en el idioma del reporte. Columnas EXACTAS: `Megamenu`,
+  `Category [ID] - [Name]` y `Created` (checkbox nativo). Sin bloque Magento, `Block
+  link`, tiendas cubiertas, tipo (siempre SIMPLE) ni HTML, porque el bloque no existe.
 - **Review:** ambiguas, no simples, timeouts y huecos, sin checkbox.
 
-Se genera con un script local desechable con `xlsxwriter`, que NO esta instalado:
-no instalar dependencias en el proyecto. Requiere permiso expreso del usuario, por
-pedido, tras mostrarle la version fija de `xlsxwriter` y la ruta del entorno temporal
-(fuera del repo) ANTES de instalar; el entorno temporal se borra despues. Sin permiso,
-omitir el Excel e informarlo. Neutralizacion de datos no confiables (titulos,
+Checkboxes: se escriben con `Worksheet.insert_checkbox` de `xlsxwriter` (propiedad de
+celda nativa, requiere version que lo soporte). El libro se genera COMPLETO con
+`xlsxwriter` en cada ejecucion; nunca guardar un `.xlsx` con `openpyxl` (solo se permite abrirlo en solo lectura), porque
+lo reescribe y los checkboxes nativos pasan a mostrarse como `FALSE`/`TRUE`. Para conservar
+el estado marcado al regenerar, leer el libro antiguo en solo lectura y reescribir
+cada checkbox con su booleano. Las rutas relativas a HTML se escriben con prefijo
+`external:` y `/` como separador. Tras generar, verificar con `openpyxl` en solo
+lectura (nunca guardar): orden de pestanas, conteos y formatos numericos/porcentaje de
+la tabla global, valores del grafico, cabeceras exactas de To create y la presencia de
+`xl/featurePropertyBag/featurePropertyBag.xml` con `Checkbox`.
+
+`xlsxwriter` queda fijado en `requirements.txt` del repo y, si ya esta instalado en el
+entorno del proyecto (`.venv`), se usa directamente con un script local desechable.
+Si falta, no instalarlo sin permiso expreso del usuario, por pedido, tras mostrarle la
+version fija y la ruta del entorno; sin permiso, omitir el Excel e informarlo. No anadir
+otras dependencias. Neutralizacion de datos no confiables (titulos,
 identifiers, nombres de vista, textos y URLs leidos del Admin o de la web): todo
 valor procedente del Admin o de la web se escribe con escritura explicita de cadena
 (`write_string`, nunca como formula) y, si empieza por `=`, `+`, `-`, `@`, tabulador o
@@ -530,7 +669,9 @@ en celdas generadas por el script, los enlaces a HTML son solo rutas locales
 relativas y el unico enlace externo permitido es el `Block link`, construido solo
 con el origen Admin aprobado y el block ID numerico. En comentarios HTML
 y reportes se escapa `-->` y el Markdown de esos valores. El Excel no autoriza guardar
-en Magento ni publicar.
+en Magento ni publicar. Los IDs de bloque y URLs de edicion del Admin que contiene son los
+mismos del `report.md` de modo B: elegir B ya incluye ese mapa en el paquete de salida (bajo
+`topsortGeneration/`, fuera de git).
 
 ## Template Y Revision Propia
 

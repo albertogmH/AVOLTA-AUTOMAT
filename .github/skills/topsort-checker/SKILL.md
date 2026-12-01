@@ -85,15 +85,18 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
    sus registros. No sustituirlas por una home por hostname, visitar CLP, seguir
    enlaces, descargar assets ni ejecutar JavaScript. No inventar homes ni abrir
    la red para un pedido exclusivamente local/offline.
-2. Ejecutar GET con curl y `--user-agent "Avolta_QA_Tester"`; HEAD no sustituye
-   esta prueba. Aplicar Adquisicion Segura, Control De Peticiones Y Recuperacion
+2. Ejecutar GET con curl, `--user-agent "Avolta_QA_Tester"` y
+   `--referer "https://www.shopdutyfree.com/brands/avolta-qa-checker"`; HEAD no
+   sustituye esta prueba. Aplicar Adquisicion Segura, Control De Peticiones Y Recuperacion
    429 y limite total de 35 s por home (`--max-time` ajustado al tiempo restante),
    sin reintentos salvo la recuperacion 429 documentada. No anadir
    cache-busting por defecto ni preguntar si se activa; usar `nocache=[TS]`
    solo si el usuario lo pide expresamente, segun Adquisicion Segura.
    Validar cada redireccion antes de seguirla, sin `--location` automatico;
    los saltos comparten el mismo presupuesto de 35 s y deben conservar la
-   identidad autorizada de la home. Mantener el User-Agent en todos los saltos.
+   identidad autorizada de la home. Mantener el User-Agent y el Referer
+   exactos en todos los saltos (el Referer es siempre el indicado arriba, no
+   la URL del salto anterior).
 3. Recoger codigo HTTP, errores y HTML suficiente en memoria para reconocer
    bloqueos explicitos, sin crear archivos de captura. Clasificar cada URL:
    ACCESIBLE si devuelve 2xx con HTML utilizable de la home correcta y sin bloqueo
@@ -121,7 +124,7 @@ no inspeccionar banners, descubrir CLP ni generar archivos hasta superar la puer
    no continuar ni crear archivos. Con confirmacion, procesar solo las accesibles
    y conservar las fallidas como ERROR/BLOCKED en la entrega autorizada.
    Si todas son accesibles, continuar sin esta pregunta adicional.
-6. Sin curl o sin posibilidad de configurar/verificar el User-Agent y las
+6. Sin curl o sin posibilidad de configurar/verificar el User-Agent, el Referer y las
    validaciones anteriores: ERROR/BLOCKED, informar por chat y detenerse; no
    sustituir curl por navegador, Python u otra herramienta para saltar la puerta.
    Un resultado fallido no autoriza reintentos ni metodos alternativos, salvo
@@ -158,8 +161,9 @@ el pedido. No modifica destinos autorizados ni permite eludir el bloqueo.
    decodificar ni convertir a minusculas para ampliar la exclusion. Si no se
    puede verificar la clasificacion o la aplicacion del VCL, contar la peticion.
    Cada salto se clasifica por su propia URL; una exclusion no se hereda.
-   Aplicar primero el bloqueo de imagenes/videos: las peticiones abortadas antes
-   del envio no consumen turno ni se registran como emitidas. Las excluidas
+   En paginas CLP, aplicar primero el bloqueo de imagenes/videos: las peticiones
+   abortadas antes del envio no consumen turno ni se registran como emitidas.
+   Fuera de CLP no hay bloqueo y toda peticion computable cuenta. Las excluidas
    static/media tampoco consumen cupo, pero conservan validacion de destino,
    User-Agent, timeout, vigilancia de 429 y parada global. No modificar URLs ni
    True-Client-IP, IP o identidad para obtener exclusiones o evitar el limite.
@@ -175,17 +179,75 @@ el pedido. No modifica destinos autorizados ni permite eludir el bloqueo.
    espera mas restrictiva. Esperar turno antes de iniciar el presupuesto de 35 s
    de una URL; una vez iniciado, carga, lectura, colas internas y redirecciones
    comparten ese presupuesto. Al agotarse, cancelar la carga y sus peticiones
-   pendientes; un timeout no autoriza reintentos ni trafico residual.
+   pendientes; un timeout solo permite el reintento unico de Captura Eficiente
+   Y Reintento Por Timeout, nunca otro ni trafico residual.
 5. Despues del preflight, aprovechar el cupo disponible con hasta dos paginas
-   en curso bajo el mismo controlador. No esperar a completar una pagina para
+   en curso bajo el mismo controlador, sujeto a la ventana vacia de Captura
+   Eficiente Y Reintento Por Timeout. No esperar a completar una pagina para
    iniciar la segunda si ya hay una URL autorizada pendiente, ni serializar
    respuestas de recursos cuando hay cupo. Despachar peticiones computables
-   pendientes en cuanto haya turno, sin pausas fijas adicionales; si no hay cupo,
+   pendientes en cuanto haya turno, sin pausas fijas adicionales (salvo la ventana
+   vacia previa a cada URL); si no hay cupo,
    esperar solo hasta la siguiente liberacion y volver a comprobar. Nunca
    acelerar superando el limite, inventar trafico para llenar cupo ni prometer
    12/10 s sostenidas: latencia, dependencias del DOM y presupuesto de 35 s pueden
    reducir el ritmo. Cerrar la pagina y su trafico residual al completar su
    captura para liberar su plaza, sin esperar recursos bloqueados o irrelevantes.
+
+### Captura Eficiente Y Reintento Por Timeout
+
+Solo capturas Playwright de paginas publicas (homes y CLP; el reintento por
+timeout, solo homes). No cambia el limite de
+12 peticiones computables/10 s ni el preflight curl; solo evita gastar cupo en
+recursos que el pedido no necesita. Aplicar siempre la espera mas restrictiva.
+
+1. **Ventana vacia antes de cada URL.** Antes de iniciar una URL (fuera de su
+   presupuesto de 35 s), esperar a que el registro preventivo no tenga ninguna
+   peticion computable de los ultimos 10 s, para que el documento principal salga
+   sin cola. Aplica a cada URL, tambien a la segunda pagina: mientras otra
+   pagina siga en curso la ventana no esta vacia, por lo que en la practica las
+   URLs se inician de una en una. "Hasta dos paginas en curso" es un maximo, no un
+   objetivo, y nunca se inicia una pagina con la ventana ocupada. No inventar
+   trafico ni acortar la espera.
+2. **Cierre en cuanto el DOM necesario esta completo.** En cuanto los elementos
+   que el pedido necesita para esa URL esten en el DOM y cumplan la verificacion
+   de DOM completo del contrato (homes: megamenu y el bloque o entradas del
+   componente pedido, p. ej. TRENDING o MENUBANNER; CLP: el banner o bloque
+   editorial segun su contrato), cerrar la pagina y descartar sus peticiones pendientes (por ejemplo
+   `page.close()` o `unroute` descartando la cola) sin esperar `load`, imagenes,
+   trackers ni analitica. Las peticiones no emitidas no se envian ni consumen
+   cupo; las ya emitidas siguen contando hasta salir de la ventana. No es un
+   bloqueo por tipo: durante la carga todo se carga con normalidad y solo se
+   descarta lo pendiente al terminar. Un 429 observado antes o durante el cierre
+   sigue activando la parada global; las peticiones ya emitidas y sin respuesta se
+   cancelan sin esperarlas, por lo que su estado no se observa ni se garantiza.
+   Si el DOM necesario no esta completo dentro de los 35 s, no cerrar antes:
+   ERROR/BLOCKED por captura insuficiente o `timeout 35s`. El cierre temprano solo
+   aplica cuando el elemento esta presente; la ausencia legitima (home sin bloque
+   TRENDING, CLP sin banner) NO se concluye por cierre temprano: se evalua tras
+   `load` y un breve asentamiento del DOM dentro de los mismos 35 s, con el
+   megamenu u otro ancla de la pagina presente, y entonces se clasifica ABSENT/
+   NO_BANNER con la regla normal de inspeccion suficiente; sin ancla o sin
+   asentamiento a tiempo: BLOCKED, nunca ABSENT. Con varios viewports, aplicar por
+   viewport medido.
+3. **Reintento unico por timeout (solo homes).** Terminada la pasada de todas las
+   URLs del lote, reintentar una sola vez cada HOME que acabo en `timeout 35s`, de
+   forma secuencial, con 35 s nuevos, el mismo controlador y contador global, con
+   ventana vacia al inicio de cada una y las mismas validaciones, User-Agent y
+   Referer. Las CLP no se reintentan nunca (evita alargar el lote): un timeout o
+   fallo de acceso en una CLP se reporta como ERROR/BLOCKED con su motivo.
+   Solo timeouts de home: 403, challenge, identidad/redireccion no valida, captura
+   insuficiente y 429 no se reintentan por esta regla (el 429 sigue su
+   recuperacion). El resultado del reintento sustituye al del timeout; si vuelve
+   a agotar el tiempo, registrar ERROR/BLOCKED `timeout 35s tras reintento` y no
+   repetir mas. El reintento no cuenta como URL procesada adicional. Maximo tres
+   intentos por home: la captura original, un reintento por timeout y, si un 429
+   la interrumpe, una repeticion segun Recuperacion Acotada; un 429 durante la
+   pasada de reintentos la deja pendiente por pausa y se repite una sola vez tras
+   recuperar. Si la red se detiene (sondeos 429 agotados, nuevo 429 tras
+   recuperar u otro fallo), se cancela la pasada de reintentos y las homes
+   pendientes quedan ERROR/BLOCKED. No aplica al preflight curl, al Admin Magento
+   ni a los timeouts durante guardado.
 
 ### Recuperacion Acotada
 
@@ -199,7 +261,8 @@ el pedido. No modifica destinos autorizados ni permite eludir el bloqueo.
 2. Esperar al menos 330 s desde el ultimo 429 observado, sin peticiones durante
    la espera. Lanzar entonces un unico GET curl de comprobacion a una home ya
    autorizada (preferir la del recurso afectado), con User-Agent
-   `Avolta_QA_Tester`, HTTPS, validacion de destino, contador preventivo y timeout
+   `Avolta_QA_Tester`, Referer
+   `https://www.shopdutyfree.com/brands/avolta-qa-checker`, HTTPS, validacion de destino, contador preventivo y timeout
    de 35 s. No usar CLP, assets, HEAD, reintentos curl ni redirecciones automaticas.
    Aplicar las validaciones del preflight; solo HTML utilizable de la home
    correcta, 2xx y sin bloqueo demuestra recuperacion.
@@ -227,17 +290,24 @@ el pedido. No modifica destinos autorizados ni permite eludir el bloqueo.
 
 ## Captura HTML Sin Descargar Imagenes Ni Videos
 
-Regla comun para TRENDING, MENUBANNER, CLPBANNER y CLPCONTENT, tanto en checker
-como en captura para implementer, en homes y CLP. El objetivo es obtener HTML
-y atributos, no descargar ni comprobar los archivos visuales.
+Regla solo para la captura de paginas CLP (CLPBANNER y CLPCONTENT), tanto en
+checker como en captura para implementer. NO aplica a homes (TRENDING,
+MENUBANNER ni la lectura de megamenus), al preflight curl ni al Admin Magento:
+esas paginas cargan con normalidad todos sus recursos, sin abortar ninguno por
+tipo (la parada por 429 y el timeout siguen aplicando),
+bajo el mismo limite de peticiones, User-Agent y Referer. El objetivo en CLP
+es obtener HTML y atributos, no descargar ni comprobar los archivos visuales.
 
-1. Antes de navegar, configurar la interceptacion a nivel de contexto de
+1. Antes de navegar a una CLP, configurar la interceptacion a nivel de contexto de
    Playwright (`browserContext.route()` o equivalente disponible) para abortar
    con `route.abort()` las peticiones de tipo `image` y `media` antes de enviarlas.
    Mantener las garantias de control de toda la red del Limite Preventivo;
    no basta cancelar cuando ya se ha recibido la respuesta. No descargar
    imagenes/videos por otra herramienta ni hacer GET/HEAD para comprobar sus URLs.
    El preflight curl sigue siendo solo GET del HTML, sin descargar sus recursos.
+   La captura Playwright usa el mismo User-Agent `Avolta_QA_Tester` y Referer
+   `https://www.shopdutyfree.com/brands/avolta-qa-checker`, fijados a nivel de
+   contexto (`user_agent` + `extra_http_headers`/`extraHTTPHeaders`) y verificados.
 2. Bloquear la transferencia, no eliminar ni modificar nodos o atributos del DOM.
    Conservar literalmente los valores presentes en `img`, `picture`, `source`
    y `video`, incluidos `src`, `srcset`, `sizes`, `alt`, `poster`, atributos
@@ -281,10 +351,12 @@ y atributos, no descargar ni comprobar los archivos visuales.
    sus registros de store/idioma, sin analizar y convertir el mismo bloque en
    procesos distintos a la vez. Una CLP compartida se captura una sola vez y
    se reutiliza solo para los registros cuya identidad corresponda.
-4. El unico proceso de red mantiene User-Agent exacto `Avolta_QA_Tester`
-   configurado y verificado en sus contextos. Mantener HTTPS,
+4. El unico proceso de red mantiene User-Agent exacto `Avolta_QA_Tester` y
+   Referer exacto `https://www.shopdutyfree.com/brands/avolta-qa-checker`
+   configurados y verificados en sus contextos. Mantener HTTPS,
    validacion de cada redireccion, identidad store/idioma, timeout total de 35 s
-   por URL, ausencia de reintentos salvo recuperacion 429 y descubrimiento acotado
+   por URL, ausencia de reintentos salvo recuperacion 429 y el reintento unico por
+   timeout de las capturas, y descubrimiento acotado
    de CLP. El trabajo local paralelo no amplia destinos, permisos ni tipos de bloque.
 5. Para cada bloque, ejecutar checker antes de implementer y su revision minima
    propia. Checker e implementer de URLs distintas pueden solaparse, pero nunca
@@ -333,13 +405,17 @@ y atributos, no descargar ni comprobar los archivos visuales.
    comentarios ni HTML; conservar los parametros originales de las fuentes.
    La validacion de host/redirecciones no cambia. No aplica a HTML local.
    Aplicar Control De Peticiones Y Recuperacion 429 a toda la adquisicion.
-   Sus esperas de recuperacion quedan fuera del timeout y son la unica excepcion
-   a no reintentar; un 429 pausa la red, no permite pasar a la siguiente URL.
+   Sus esperas de recuperacion quedan fuera del timeout; con el reintento unico por
+   timeout de las capturas son las unicas excepciones a no reintentar; un 429 pausa
+   la red, no permite pasar a la siguiente URL.
    Timeout obligatorio de 35 s por URL (home o CLP): carga y lectura de cada URL
    tienen un maximo de 35 s en total. Si no resuelve o no termina a tiempo, abandona
-   esa URL (sin reintentos ni esperas adicionales), registrala como ERROR/BLOCKED
+   esa URL (sin esperas adicionales salvo la ventana vacia ni reintento inmediato), registrala como ERROR/BLOCKED
    con motivo `timeout 35s` (no ABSENT ni exito) y continua con la siguiente URL
-   o destino del lote. Nunca te quedes esperando; al final lista las URLs con timeout.
+   o destino del lote. Nunca te quedes esperando. En capturas Playwright de homes,
+   al terminar la pasada se reintenta una unica vez cada timeout segun Captura
+   Eficiente Y Reintento Por Timeout; al final lista las URLs con timeout, indicando
+   las que persistieron tras el reintento.
 4. Captura URL fuente y final, host/store/idioma real, timestamp con zona y
    viewport medido (ancho x alto) para cada captura desktop/mobile autorizada.
    Una redireccion a host/store equivocado es no verificado, no exito silencioso.

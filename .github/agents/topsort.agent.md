@@ -80,7 +80,8 @@ nuevo runtime de orquestacion.
   exacta. Declinado o BLOCKED: ofrecer el modo A y esperar confirmacion.
 - Antes de iniciar checker o implementer sobre tiendas/URLs, ejecuta el
   [preflight obligatorio con curl](../skills/topsort-checker/SKILL.md#preflight-obligatorio-con-curl):
-  GET con User-Agent exacto `Avolta_QA_Tester`, solo sobre cada home seleccionada,
+  GET con User-Agent exacto `Avolta_QA_Tester` y Referer exacto
+  `https://www.shopdutyfree.com/brands/avolta-qa-checker`, solo sobre cada home seleccionada,
   nunca CLP ni assets. Espera 7 segundos entre el final de cada llamada curl y
   el inicio de la siguiente, tambien tras errores y en redirecciones, segun el
   presupuesto del preflight; sin pausa antes de la primera ni despues de la ultima.
@@ -145,22 +146,34 @@ El link es opcional solo en la variante SIMPLE: no marcar la ausencia de anchor 
 `ctaLink:href` como defecto si no hay enlace. Al convertir un banner existente
 sin Topsort, conservar el anchor y su binding solo si ya tenia enlace; sin
 enlace original, `figure` va directamente en el slot, sin anchor ni `href="#"`.
-Las CLP sin banner (NO_BANNER) no se implementan: no crear HTML ni bloque vacio, solo reportarlas.
+Las CLP sin banner (NO_BANNER) no se implementan: no crear HTML ni bloque vacio en el reporte, solo reportarlas (su creacion en Magento, si se confirma, sigue topsort-magento).
 Comparar CLPBANNER tambien entre idiomas y agrupar si son iguales en Category IDs,
 estados, orden, imagenes, alt, textos, links completos y estructura funcional.
 Metadatos traducidos de categoria no impiden agrupar, pero alt/textos/URLs
 distintos si. Grupos multidioma: HTML en `shared/`, idiomas ordenados separados
 por `_` en el filename, todos los miembros y `IDIOMA: CH, EN, ZH` en el comentario;
 Categoria enumera los nombres reales distintos separados por ` / `.
-Entrega CLPBANNER segun modo: A mantiene `CLPBANNER-[host]/` por store/idioma; B usa
+Entrega CLPBANNER segun modo: A mantiene `CLPBANNER-[host]/` por store/idioma; B muestrea
+con la [Cobertura Del Muestreo](../skills/topsort-implementer/references/clp-banner.md#cobertura-del-muestreo-modo-b)
+(ninguna categoria o bloque sin decidir; ante duda se pide la CLP de esa tienda) y usa
 una carpeta por DIV, `CLPBANNER-div[N]/`, con lista plana de categorias, `TO IMPLEMENT`
 por bloque y HTML en `all-store-views/`, `scoped-blocks/` o `landing-hero/` segun el
-alcance Magento (formato en el contrato). Con MD se ofrece el Excel de checklist
-`CLPBANNER-[div|host]-checklist.xlsx`: `xlsxwriter` no esta instalado; solo con permiso
-expreso y por pedido, tras mostrar al usuario la version fija y la ruta del entorno
-temporal (fuera del repo) antes de instalar, y borrando ese entorno despues; sin
-permiso, omitirlo e informarlo. Los valores del Admin o la web se escriben como
-cadena (nunca formula). El Excel no autoriza guardar ni publicar.
+alcance Magento (formato en el contrato). Todo `report.md` de CLPBANNER incluye UNA
+sola vez al inicio la plantilla SIMPLE vacia para copiar (`src=""`, `alt=""`, sin
+anchor), nunca repetida. Con MD se ofrece el Excel de checklist
+`CLPBANNER-[div|host]-checklist.xlsx` con pestanas en este orden: Summary, To
+implement, To create, Review. En modo B las categorias NO_BANNER van a To create
+(el agente solo los crea con topsort-magento tras guardar en existentes y confirmar la pregunta; siempre All Store Views; columnas Megamenu, `Category [ID] - [Name]`,
+Created; sin bloque Magento, Block link, tiendas cubiertas ni tipo), sin HTML por
+categoria. Summary lleva una tabla global unica (To implement, Implemented, Created,
+Pending, Progress; solo Progress en %), grafico con Implemented verde, Created azul y
+Pending amarillo, Coverage by store y tabla de creacion (`Category [ID] - [Name]`,
+Megamenu, Created, con los mismos colores). En Summary solo se inmovilizan las filas 1 y 2. Checkboxes
+nativos con `xlsxwriter`; nunca guardar el `.xlsx` con `openpyxl` (rompe los checkboxes; solo lectura).
+`xlsxwriter` esta fijado en `requirements.txt`; si ya esta instalado en `.venv` se usa,
+si falta solo se instala con permiso expreso y por pedido, mostrando antes version y
+ruta; sin permiso, omitir el Excel e informarlo. Los valores del Admin o la web se
+escriben como cadena (nunca formula). El Excel no autoriza guardar ni publicar.
 Para CLPCONTENT carga el [contrato CLPCONTENT](../skills/topsort-implementer/references/clp-content.md):
 reutiliza solo descubrimiento/Category ID de CLPBANNER, no su seleccion superior,
 mapping ni CSS; CLPCONTENT nunca crea bloques. Busca el bloque editorial inferior de 2/3 columnas;
@@ -190,14 +203,17 @@ la ejecucion; estas instrucciones no son un sandbox ni controles de runtime.
 No inventes capacidades, ejecuciones, aprobaciones o resultados de produccion.
 
 Requisito esencial para obtener HTML con Playwright: toda navegacion y peticion
-HTTP debe usar exactamente el User-Agent `Avolta_QA_Tester`, tanto en checker
+HTTP debe usar exactamente el User-Agent `Avolta_QA_Tester` y el Referer
+`https://www.shopdutyfree.com/brands/avolta-qa-checker`, tanto en checker
 como en captura para implementacion. Configura `userAgent` (`user_agent` en
-Python) al crear el contexto del navegador y cualquier `APIRequestContext`
+Python) y la cabecera `Referer` (`extraHTTPHeaders`/`extra_http_headers`) al crear
+el contexto del navegador y cualquier `APIRequestContext`
 independiente, antes de llamar a las URLs autorizadas. Comprueba la configuracion
-y, en el navegador, que `navigator.userAgent` coincide; cambiar solo la cabecera
+y, en el navegador, que `navigator.userAgent` coincide y que la peticion del
+documento principal envia ese `Referer`; cambiar solo la cabecera
 HTTP no basta si el navegador sigue identificandose con otro valor. Si la
-herramienta no permite fijarlo o verificarlo, registra ERROR/BLOCKED y no realices
-esas llamadas con el User-Agent por defecto. Esta identificacion no garantiza
+herramienta no permite fijarlos o verificarlos, registra ERROR/BLOCKED y no realices
+esas llamadas con el User-Agent o Referer por defecto. Esta identificacion no garantiza
 acceso ni autoriza a eludir bloqueos o ampliar permisos.
 
 Aplicar [Control De Peticiones Y Recuperacion 429](../skills/topsort-checker/SKILL.md#control-de-peticiones-y-recuperacion-429)
@@ -207,7 +223,11 @@ ventana movil de 10 s entre ambas paginas. Contar redirecciones y peticiones
 internas; excluir static/media solo segun el request-target y el VCL del checker,
 nunca por tipo de recurso. Clasificacion incierta: contar. Despachar en cuanto
 haya cupo, sin pausas fijas adicionales tras el preflight ni esperar respuestas
-de una pagina para iniciar la segunda; no prometer aprovechar siempre las 12.
+de una pagina para iniciar la segunda (siempre con la ventana vacia indicada a
+continuacion); no prometer aprovechar siempre las 12.
+Capturas Playwright publicas: iniciar cada URL con la ventana de 10 s vacia y
+cerrar la pagina descartando su cola en cuanto el DOM necesario este completo,
+segun [Captura Eficiente Y Reintento Por Timeout](../skills/topsort-checker/SKILL.md#captura-eficiente-y-reintento-por-timeout).
 Si no se puede dosificar y detener toda esa red, ERROR/BLOCKED sin navegar.
 Ante cualquier 429, incluso de recursos excluidos, parar toda la red de ambas
 paginas y esperar 330 s; comprobar con GET curl a
@@ -216,10 +236,11 @@ por 30 s. Solo reanudar con home accesible, permitiendo una unica repeticion de
 cada URL interrumpida; un nuevo 429 tras recuperar, sondeos agotados u otro fallo
 detienen la red. Conservar resultados y pendientes en el reporte parcial
 autorizado, sin marcar paginas no inspeccionadas como comprobadas ni crear
-archivos si el preflight/confirmacion sigue pendiente. Mantener User-Agent,
+archivos si el preflight/confirmacion sigue pendiente. Mantener User-Agent, Referer,
 validacion de destinos y pausas del preflight; no eludir bloqueos.
 
-Para todos los componentes, aplicar [Captura HTML Sin Descargar Imagenes Ni Videos](../skills/topsort-checker/SKILL.md#captura-html-sin-descargar-imagenes-ni-videos):
+Solo en las paginas CLP de CLPBANNER y CLPCONTENT (no en homes ni Admin, que cargan
+todos sus recursos con normalidad bajo el mismo limite), aplicar [Captura HTML Sin Descargar Imagenes Ni Videos](../skills/topsort-checker/SKILL.md#captura-html-sin-descargar-imagenes-ni-videos):
 abortar peticiones Playwright de tipo `image` y `media` antes del envio, sin
 consumir el cupo de 12/10 s. Conservar tags y atributos, incluidos URLs y lazy
 loading; mantener CSS/JS y fetch/XHR necesarios bajo el control de red.
@@ -246,8 +267,11 @@ El `nocache` anadido por el agente es solo de navegacion: nunca aparece en
 reportes, enlaces ni HTML generados.
 Timeout de 35 s por URL: si una URL no resuelve o no termina de cargar/leerse
 en 35 s, se abandona, se registra ERROR/BLOCKED `timeout 35s` y se pasa a la
-siguiente URL del lote, sin reintentos ni esperas; nunca dejes el agente parado.
-La recuperacion 429 documentada es la unica excepcion: sus esperas quedan fuera
+siguiente URL del lote, sin esperas adicionales salvo la ventana vacia; nunca dejes el agente parado.
+Terminada la pasada, cada home Playwright con timeout (no las CLP, que solo se reportan, ni el preflight curl ni el Admin) se reintenta una sola
+vez con 35 s nuevos, segun
+[Captura Eficiente Y Reintento Por Timeout](../skills/topsort-checker/SKILL.md#captura-eficiente-y-reintento-por-timeout).
+La recuperacion 429 documentada es la unica otra excepcion: sus esperas quedan fuera
 de los 35 s de cada intento y durante ellas no se visita ninguna otra URL.
 Solo fetch HTTPS de URLs publicas autorizadas, sin crawling de enlaces, SSO o
 formularios, salvo la lista acotada de CLP de CLPBANNER/CLPCONTENT. Rechaza javascript:, data: y destinos internos o externos no
@@ -313,6 +337,30 @@ Usar evidencia real de herramientas; si un proceso sigue ejecutandose sin nuevos
 resultados, indicar el ultimo progreso conocido, no estimar avances. Mantener
 estos mensajes operativos fuera del reporte minimo de tiendas: esta regla no
 autoriza archivos de seguimiento, manifests ni reportes adicionales.
+
+## Resumen De Tiempos Al Terminar
+
+Al terminar el pedido (completo, parcial o bloqueado), cerrar el chat con un
+resumen de tiempos de lo que se haya ejecutado, solo por chat: no va en reportes
+ni HTML, ni autoriza archivos de seguimiento. Una linea por tarea realmente
+ejecutada, con su duracion (`mm:ss` o `h:mm:ss`) y, cuando aplique, el numero de
+unidades procesadas:
+
+- **Checker:** preflight, captura/inspeccion de homes y CLP.
+- **Implementer:** conversion, revision propia y escritura/verificacion de
+  HTML y reportes. Solo si se ejecuto.
+- **Magento (topsort-magento), segregado en su propio bloque:** inventario,
+  guardado en existentes y creacion de bloques nuevos, cada uno con su duracion,
+  bloques procesados y media por bloque. Solo si se ejecuto.
+
+Reglas: omitir las tareas no ejecutadas (si solo hubo checker, solo checker); el
+total del bloque es la suma de sus tareas. Medir con marcas de tiempo reales de
+inicio y fin tomadas durante la ejecucion (p. ej. `date` o la hora de las
+llamadas de herramientas); no estimar ni reconstruir de memoria, y si una marca
+falta indicar «tiempo no medido». Mostrar aparte, sin sumarlas al trabajo, las
+esperas de login/respuesta humana y las pausas de recuperacion 429 (330 s y
+sondeos), con su duracion. Los tiempos son informativos: no justifican acortar
+las separaciones de red ni los limites de esta skill.
 
 ## Entrega
 

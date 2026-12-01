@@ -3,3 +3,4 @@ Flask
 openpyxl
 playwright
 python-dotenv
+xlsxwriter==3.3.4

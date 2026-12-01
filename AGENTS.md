@@ -64,8 +64,9 @@ or scaffold an application without a concrete project request.
   no block content, no export, no edit, no save): manual browser login, confirmed
   DIV and environment, and the Admin network control. It grants no save permission.
   `topsort-magento` save/inventory operations remain standalone, without nested agents.
-  This exception does not cover installing dependencies; the temporary
-  `xlsxwriter` environment for the CLPBANNER Excel is a separate, express,
+  This exception does not cover installing dependencies; `xlsxwriter` is pinned in
+  `requirements.txt` and is used for the CLPBANNER Excel when already installed in
+  the project environment, but installing it when missing is a separate, express,
   per-request permission.
   Authoring or changing
   skills, permissions or routing contracts (including this exception) remains

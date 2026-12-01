@@ -61,14 +61,16 @@ maximo 12 peticiones computables en cualquier ventana movil de 10 s entre ambas
 paginas, con contador atomico global. Excluir static/media solo segun el VCL y
 request-target documentados en checker; clasificacion incierta: contar.
 Despachar en cuanto haya cupo sin pausas fijas adicionales tras el preflight,
-sin prometer 12/10 s sostenidas. Ante 429, incluso de recursos excluidos, parar
+sin prometer 12/10 s sostenidas, pero iniciando cada URL con la ventana vacia y
+cerrando la pagina al completarse el DOM necesario (Captura Eficiente Y Reintento
+Por Timeout del checker). Ante 429, incluso de recursos excluidos, parar
 toda la red de ambas paginas, esperar 330 s y comprobar con
 curl; si persiste, hasta 10 comprobaciones adicionales tras pausas de 30 s.
 Respetar sus condiciones de recuperacion, parada y reporte parcial; sin control
 de toda la red, ERROR/BLOCKED sin navegar. No reiniciar el contador al convertir.
 Aplicar tambien [Captura HTML Sin Descargar Imagenes Ni Videos](../topsort-checker/SKILL.md#captura-html-sin-descargar-imagenes-ni-videos)
-a todos los componentes: abortar `image` y `media` antes del envio sin consumir
-cupo, conservar tags/atributos y mantener CSS/JS y fetch/XHR necesarios.
+solo a las paginas CLP de CLPBANNER y CLPCONTENT (no a homes ni Admin): abortar
+`image` y `media` antes del envio sin consumir cupo, conservar tags/atributos y mantener CSS/JS y fetch/XHR necesarios.
 Comprobar el DOM y URLs requeridos antes de convertir; un widget Magento no
 garantiza captura completa. Fuente insuficiente: ERROR/BLOCKED, no ABSENT,
 sin inventar atributos ni descargar archivos visuales por otra via.
@@ -90,8 +92,10 @@ para habilitarlo; scripts locales siguen requiriendo una peticion expresa.
 
 - Antes del checker previo, captura o conversion para tiendas/URLs, superar el
   [Preflight Obligatorio Con Curl](../topsort-checker/SKILL.md#preflight-obligatorio-con-curl):
-  GET solo a cada home seleccionada, con User-Agent `Avolta_QA_Tester`, destinos
-  validados y timeout total de 35 s, sin reintentos salvo recuperacion 429. Esperar 7 segundos entre
+  GET solo a cada home seleccionada, con User-Agent `Avolta_QA_Tester` y Referer
+  `https://www.shopdutyfree.com/brands/avolta-qa-checker`, destinos
+  validados y timeout total de 35 s, sin reintentos salvo recuperacion 429 (el
+  reintento unico por timeout aplica solo a capturas de homes, no al preflight). Esperar 7 segundos entre
   llamadas curl, incluidos errores y redirecciones, con las reglas de pausas y
   presupuesto del preflight del checker. Cache-busting desactivado por
   defecto, sin preguntar: anadir `nocache=[TS]` solo si el usuario lo pide
@@ -314,7 +318,10 @@ del DOM, nunca edites el original para fingir implementacion persistida.
   checker tambien a recursos internos; cualquier 429 pausa toda la red segun
   su recuperacion acotada, cuyas esperas quedan fuera de los 35 s por intento.
   Si una URL live no carga o no termina en 35 s, abandonala,
-  marca BLOCKED con motivo `timeout 35s` y continua con la siguiente; nunca
+  marca BLOCKED con motivo `timeout 35s`, continua con la siguiente y, si es una
+  home, reintentala una
+  sola vez al terminar la pasada, segun Captura Eficiente Y Reintento Por
+  Timeout del checker; nunca
   quedes esperando. No sintetices `{{store ...}}` o
   `{{media ...}}` a partir de URLs absolutas. Las directivas que existan en una
   fuente local se preservan como texto. No inventes copy para campos required.
@@ -493,13 +500,19 @@ en el reporte padre con todas las categorias, HTML por categoria convertida y en
 coherentes. Para CLPBANNER prevalece Entrega Por Store E Idioma de su contrato
 (HTML por megamenu con varios comentarios WPP `Cat[ID]`, uno por CLP) en modo A, o
 el Formato Del Modo B (carpeta por DIV, entradas por categoria y HTML por alcance
-Magento) en modo B; con MD tambien se ofrece su
-[Excel de checklist](./references/clp-banner.md#excel-de-checklist-opcional).
+Magento) en modo B; ambos modos incluyen UNA vez al inicio del `report.md` la
+[plantilla SIMPLE vacia para copiar](./references/clp-banner.md#plantilla-vacia-para-copiar-reporte-md),
+y con MD tambien se ofrece su
+[Excel de checklist](./references/clp-banner.md#excel-de-checklist-opcional)
+(pestanas Summary, To implement, To create, Review; en modo B, las categorias
+`NO_BANNER` van a To create como banners nuevos en All Store Views (tareas manuales o, tras confirmacion
+posterior al guardado, creacion con topsort-magento), sin HTML por categoria en el reporte.
 Para CLPCONTENT prevalece URLs, Agrupacion Y Entrega de su contrato, con HTML
 por megamenu, Categoria/WPP por bloque y ausencia sin creacion. Metadatos, codigo
 completo, no tablas, omite-tags y resumen son comunes. La unica excepcion de creacion
-es MENUBANNER elegible confirmado, segun contrato. TRENDING, CLPBANNER (NO_BANNER)
-y CLPCONTENT no crean bloques ausentes.
+es MENUBANNER elegible confirmado, segun contrato, y los bloques CLPBANNER ausentes
+creados con topsort-magento tras pregunta y confirmacion. TRENDING y CLPCONTENT
+no crean bloques ausentes.
 
 Elegir MD autoriza reportes por tipo/store, HTML por grupo equivalente transformado y
 resumen raiz de omisiones. Chat: enlaces y avisos breves de stores omitidos, sin
