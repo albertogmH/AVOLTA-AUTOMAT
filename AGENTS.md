@@ -45,7 +45,11 @@ or scaffold an application without a concrete project request.
   reads the megamenu link lists (excluding Brands) and, as a narrow exception to
   no-crawl, visits only those same-host HTTPS CLP URLs read-only. CLPCONTENT uses
   that same discovery for bottom editorial blocks of two or three columns;
-  missing blocks are reported, never created. No broader crawling is authorized.
+  missing blocks are reported, never created. As a second narrow exception, a
+  `topsort-magento` MENUBANNER save may visit read-only only the same-host HTTPS `href`
+  URLs of the banner being saved, solely to resolve Magento category widgets (Category
+  ID of the last breadcrumb), under the same capture and request-rate rules. No broader
+  crawling is authorized.
   Live capture is not CMS authoring
   recovery or permission to publish; retain rendered URLs without inventing Magento
   directives and disclose source/validation limits.
@@ -54,13 +58,14 @@ or scaffold an application without a concrete project request.
   independent QA/security approval; report actual checks and unresolved blockers.
   Preserve content, sources and authorization boundaries. A separate explicit
   `topsort-magento` save command may update existing Magento Content Blocks only
-  for category CLPBANNER SIMPLE/HERO under the
+  for category CLPBANNER SIMPLE/HERO or MENUBANNER Beauty/Liquor/Accessories under the
   [Magento skill](.github/skills/topsort-magento/SKILL.md): manual browser login,
   exact source-to-DIV/block/store-view mapping and affirmative confirmation bound
   to snippet/version, full batch/destinations and explicit environment, including
   staging/testing or production. No implicit save from implement/report generation.
-  The same Magento skill also allows, on explicit user request for CLPBANNER mode B,
-  a narrow read-only inventory of `banner-category-` Content Blocks (metadata only:
+  The same Magento skill also allows, on explicit user request for CLPBANNER or
+  MENUBANNER mode B, a narrow read-only inventory of `banner-category-` or
+  `menu_banner_[ID]` (Beauty/Liquor/Accessories) Content Blocks (metadata only:
   no block content, no export, no edit, no save): manual browser login, confirmed
   DIV and environment, and the Admin network control. It grants no save permission.
   `topsort-magento` save/inventory operations remain standalone, without nested agents.

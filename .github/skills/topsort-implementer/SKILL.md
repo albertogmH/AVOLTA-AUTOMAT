@@ -22,7 +22,10 @@ Una seleccion explicita ya resuelve esta pregunta, no volver a pedirla.
 Las reglas de Swiper/slides, ID whats-trending, cuatro bindings y CSS final de
 Conversion Local/Revision Minima son SOLO TRENDING. MENUBANNER usa su contrato
 para detectar, transformar y validar: tres slots fijos, siete variables,
-decision por categoria, sin mirror/atributos cliente ni CSS de Trending.
+decision por categoria, sin mirror/atributos cliente ni CSS de Trending. Ofrece
+tambien los modos A (sin Magento, por host) y B (inventario Magento de solo lectura,
+una carpeta por DIV y HTML por bloque); detalle en
+[Modos De Reporte](./references/menu-banner.md#modos-de-reporte-a-y-b).
 CLPBANNER usa el suyo: un slot por banner, variantes SIMPLE y HERO con sus
 propios bindings/CSV, decision por CLP y un HTML por megamenu. Ofrece dos modos de
 reporte, recomendando B: A (sin Magento, store por store) y B (con inventario Magento
@@ -42,12 +45,13 @@ quedar absolutas. Detalle en el contrato CLPBANNER, seccion URLs Relativas.
 
 Esta skill sigue siendo local/copy-paste, sin guardado CMS. Solo una orden
 separada explicita puede activar [topsort-magento](../topsort-magento/SKILL.md)
-para Content Blocks CLPBANNER SIMPLE/HERO existentes, con su mapping, login
+para Content Blocks CLPBANNER SIMPLE/HERO existentes, o MENUBANNER (Beauty, Liquor,
+Accessories) existentes, con su mapping, login
 manual y confirmacion exacta de entorno/destinos/lote; implementar o generar MD
 no concede ese permiso ni relaja ninguna restriccion de esta skill. El modo B de
-CLPBANNER usa solo el inventario de solo lectura de esa skill (metadatos, sin
-contenido, sin guardado), con aceptacion explicita del usuario y login manual; no
-es permiso de guardar ni cambia el resto de reglas de esta skill.
+CLPBANNER y el de MENUBANNER usan solo el inventario de solo lectura de esa skill
+(metadatos, sin contenido, sin guardado), con aceptacion explicita del usuario y login
+manual; no son permiso de guardar ni cambian el resto de reglas de esta skill.
 
 Topsort ejecuta checker, conversion y revision propia directamente, bajo la
 excepcion standalone de AGENTS y workflow. No requiere orchestrator, asignacion
@@ -465,7 +469,8 @@ en las carpetas de cada idioma.
   segun contrato MENUBANNER; no crear MD dentro de las carpetas de idiomas.
 - CLPBANNER usa el mismo `report.md` padre (`CLPBANNER-[store name]/`), con
   secciones por store/idioma, megamenus excluidos (Brands) y arbol de CLP por
-  megamenu con nivel, `category[ID]` y estado. En `[idioma]/`, un HTML por
+  megamenu con nivel, `category[ID]` y estado; las CLP de nivel 0 (Beauty,
+  Liquor...) solo se reportan, sin HTML ni bloque. En `[idioma]/`, un HTML por
   megamenu: `[SECCION]-store-[IDs]-[idioma].html` (nombre del megamenu en
   mayusculas ASCII, guiones), con un comentario `<!-- WPP Cat[ID] <Nombre general>
   <dd/mm/aa> Topsort -->` y bloque por cada CLP convertida, precedido
@@ -497,7 +502,8 @@ no es omision. TRENDING mantiene su formato y su regla de no crear ausentes.
 
 Para MENUBANNER prevalece Entrega Por Store E Idioma de su contrato: secciones
 en el reporte padre con todas las categorias, HTML por categoria convertida y enlaces
-coherentes. Para CLPBANNER prevalece Entrega Por Store E Idioma de su contrato
+coherentes, en modo A; en modo B prevalece su Formato Del Modo B (carpeta
+`MENUBANNER-div[N]/`, entradas por bloque Magento y HTML por alcance). Para CLPBANNER prevalece Entrega Por Store E Idioma de su contrato
 (HTML por megamenu con varios comentarios WPP `Cat[ID]`, uno por CLP) en modo A, o
 el Formato Del Modo B (carpeta por DIV, entradas por categoria y HTML por alcance
 Magento) en modo B; ambos modos incluyen UNA vez al inicio del `report.md` la
@@ -505,7 +511,7 @@ Magento) en modo B; ambos modos incluyen UNA vez al inicio del `report.md` la
 y con MD tambien se ofrece su
 [Excel de checklist](./references/clp-banner.md#excel-de-checklist-opcional)
 (pestanas Summary, To implement, To create, Review; en modo B, las categorias
-`NO_BANNER` van a To create como banners nuevos en All Store Views (tareas manuales o, tras confirmacion
+`NO_BANNER` de nivel 1+ (nunca las de nivel 0) van a To create como banners nuevos en All Store Views (tareas manuales o, tras confirmacion
 posterior al guardado, creacion con topsort-magento), sin HTML por categoria en el reporte.
 Para CLPCONTENT prevalece URLs, Agrupacion Y Entrega de su contrato, con HTML
 por megamenu, Categoria/WPP por bloque y ausencia sin creacion. Metadatos, codigo

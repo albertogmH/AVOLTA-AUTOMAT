@@ -4,7 +4,7 @@ description: "Usar con URLs o tiendas para comprobar y transformar Topsort TREND
 target: github-copilot
 user-invocable: true
 agents: []
-argument-hint: "URLs o tiendas/destinos, idiomas y accion: comprobar, implementar, crear generador o guardar explicitamente con topsort-magento. En CLPBANNER, modo A (sin Magento) o B (inventario Magento de solo lectura)."
+argument-hint: "URLs o tiendas/destinos, idiomas y accion: comprobar, implementar, crear generador o guardar explicitamente con topsort-magento. En CLPBANNER y MENUBANNER, modo A (sin Magento) o B (inventario Magento de solo lectura)."
 ---
 
 # Topsort
@@ -49,6 +49,13 @@ nuevo runtime de orquestacion.
   paginacion a 200 persistible) y elegir B es la aceptacion
   explicita, sin segunda pregunta; ademas exige el login manual del usuario y DIV/entorno
   declarados por el, no inferidos.
+- MENUBANNER ofrece los mismos dos modos (ver
+  [Modos De Reporte](../skills/topsort-implementer/references/menu-banner.md#modos-de-reporte-a-y-b)):
+  A, sin Magento, por host; y B, con Magento, una carpeta por DIV y HTML por bloque
+  `menu_banner_[ID]`. Ofrecer ambos, recomendar B y dejar elegir; elegir B tras la
+  oferta (solo metadatos de los bloques de Beauty, Liquor y Accessories de esa DIV,
+  sin abrir bloques ni guardar) es la aceptacion explicita, y exige login manual y
+  DIV/entorno declarados por el usuario. Declinado o BLOCKED: ofrecer el modo A.
 - Puede capturar el HTML live del bloque de una URL autorizada para generar una
   salida local/copiar en CMS. No requiere export CMS si la captura es suficiente.
   Conserva URLs renderizadas sin inventar directivas Magento; no modifica la web
@@ -58,11 +65,14 @@ nuevo runtime de orquestacion.
 
 - Guardar explicitamente con `topsort-magento`: cargar
   [topsort-magento](../skills/topsort-magento/SKILL.md) como procedimiento propio,
-  sin agentes anidados. Solo CLPBANNER SIMPLE/HERO en Content > Blocks existentes,
+  sin agentes anidados. Solo CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor,
+  Accessories; con su seccion propia de la skill) en Content > Blocks existentes,
   con login manual y mapping/confirmacion exactos de entorno, destinos y lote,
   incluida produccion. «Implementa» o generar MD/HTML nunca autoriza guardar.
   Esta ruta usa solo fuentes locales autorizadas y sus reglas Admin: una operacion
-  cada vez, todas las peticiones contadas globalmente, sin preflight de homepage
+  cada vez, todas las peticiones contadas globalmente (en MENUBANNER, tambien las
+  visitas publicas de solo lectura a los `href` del banner para resolver widgets de
+  categoria, segun la skill), sin preflight de homepage
   ni checker/captura nuevos. Sus reglas de login/espera, red, confirmacion,
   guardado/verificacion y entrega sustituyen solo para esta ruta las reglas
   publicas de navegacion, timeout/reintento y formato de las secciones siguientes.
@@ -70,8 +80,9 @@ nuevo runtime de orquestacion.
   a Admin. Mantener las restricciones locales originales de checker/implementer.
   Crear/modificar skills, permisos o routing sigue Sensitive, no esta excepcion
   operativa; no preguntar formato de reporte para mantenimiento de contratos.
-- Inventario de bloques (modo B de CLPBANNER): operacion estrecha bajo
-  [topsort-magento](../skills/topsort-magento/SKILL.md#inventario-de-bloques-solo-lectura),
+- Inventario de bloques (modo B de CLPBANNER o MENUBANNER): operacion estrecha bajo
+  [topsort-magento](../skills/topsort-magento/SKILL.md#inventario-de-bloques-solo-lectura)
+  o [Inventario MENUBANNER](../skills/topsort-magento/SKILL.md#inventario-menubanner-solo-lectura),
   como procedimiento propio, sin agentes anidados y SIN permiso de guardado. Solo
   lectura de metadatos (sin abrir bloques ni leer HTML), con aceptacion explicita
   del usuario (elegir B tras la oferta que describe ese alcance),
@@ -135,7 +146,8 @@ acotada a no crawl: mismo host, HTTPS, redirects validados), toma el Category ID
 del ultimo crumb y decide por CLP: ya Topsort, simple sin Topsort (convertir),
 hero compatible sin Topsort (convertir como HERO dentro de CLPBANNER), sin banner
 (reportar, sin HTML ni implementacion vacia) o complejo no compatible (NON_SIMPLE,
-solo reporte). No crear otro componente ni inferir HERO por categoria padre.
+solo reporte). No crear otro componente ni inferir HERO por categoria padre. No implementar HERO de Virtual
+Try-On, tools ni tools de belleza: solo reporte (ver contrato CLPBANNER).
 HERO usa `hero-banner`, un slot rank 1, sus bindings y CSS completo por bloque;
 conserva Row/estilos y retira solo sus imagenes de fondo sustituidas. Campos
 dinamicos vacios con binding correcto son validos: no rellenarlos ni inventar
@@ -459,6 +471,9 @@ categorias convertidas. HTML por categoria en `[idioma]/`:
 `[CATEGORIA]-store-[IDs]-[idioma].html`, con prefijos `BEAUTY`, `LIQUOR` o
 `ACCESSORIES`; ejemplo `BEAUTY-store-196_198-en.html`. Category ID permanece
 en reporte y comentario, no en el nombre del archivo. No cambiar IDs Topsort.
+En modo B (con Magento) no hay carpeta por host: una carpeta `MENUBANNER-div[N]/` por DIV
+con `report.md` por bloque Magento y HTML en `all-store-views/` o `scoped-blocks/`,
+segun el Formato Del Modo B del contrato; nunca rank 4+ ni mas de tres slots.
 Conservar estados de omitidas en el reporte padre y resumen general; una home
 mixta no se declara totalmente implementada. Compartir HTML solo tras comparar
 tambien categoria, CTA, imagen mobile y estructura completa; nunca mezclar

@@ -90,6 +90,18 @@ Tags en scripts, clases o fuera del bloque superior no cuentan. Check solo: sin
 HTML, ni siquiera para SIMPLE_NO_TOPSORT o HERO_NO_TOPSORT. NO_BANNER nunca genera HTML ni bloque
 vacio, ni en check ni en implementacion.
 
+Categorias de nivel 0 (enlace principal del megamenu, nivel 1 del arbol: Beauty,
+Liquor, etc.): solo se reportan con su estado observado y la nota "Nivel 0: solo
+reporte"; nunca se implementan ni generan HTML/bloque, aunque sean
+SIMPLE_NO_TOPSORT o HERO_NO_TOPSORT, y `topsort-magento` no las guarda. No cambia
+el resto de CLP ni CLPCONTENT.
+
+Heroes de Virtual Try-On, tools y tools de belleza (p. ej. Beauty Tools, Beauty
+Finders › Virtual Try-On): nunca se implementan como HERO. Se reportan con su estado
+observado y la nota "Tools: solo reporte", sin HTML ni fichero en `landing-hero/`,
+sin `TO IMPLEMENT (HERO)` y sin entrada en la hoja To implement del Excel; aunque
+sean HERO_NO_TOPSORT. No cambia el resto de CLP.
+
 Solo en la variante SIMPLE, el enlace es opcional: sin anchor ni `ctaLink:href` no es
 incompleto por ese motivo. Si hay anchor, comprobar su binding. No informar
 "falta link" por ausencia de destino, `href="#"` o implementacion vacia.
@@ -514,6 +526,12 @@ alcance) x tiendas, usando la resolucion por Category ID del mapa:
    Todas las visitas adicionales se limitan a las homes seleccionadas y a las CLP
    descubiertas en sus megamenus, mismo host y HTTPS; sin crawl nuevo ni destinos
    ampliados.
+   **Enlace con ID desconocido:** todo enlace de megamenu (de cualquier home) cuyo
+   Category ID, o URL normalizada si aun no se conoce su ID, no coincida con ninguna
+   categoria ya resuelta (CLP visitada o mapa del inventario) se visita en una tienda
+   donde exista, antes de cerrar el modo B. Nunca hereda estado, bloque ni ID de otra
+   categoria por nombre, idioma o posicion. Si esa visita no es posible, queda
+   ERROR/BLOCKED o Review con motivo, nunca "sin cambios".
 5. **Sin extrapolar silenciosamente.** Una tienda no visitada solo hereda el
    estado de su bloque si el mapa la asigna con certeza a un bloque ya visitado;
    en otro caso se visita o se lista en Review como no verificada por muestreo.
@@ -572,7 +590,10 @@ que se usa. Esas categorias son tareas manuales salvo que, tras guardar en los b
 existentes, el usuario confirme la pregunta de
 [Creacion De Bloques Nuevos](../../topsort-magento/SKILL.md#creacion-de-bloques-nuevos-clpbanner-simple),
 que las crea con topsort-magento. Un bloque existente que no se ve (deshabilitado,
-hueco de vistas) no entra: se reporta. Una categoria `NO_BANNER` solo en
+hueco de vistas) no entra: se reporta. Las categorias de nivel 0 (enlace principal
+del megamenu: Beauty, Liquor...) NUNCA entran en esta lista ni en To create, aunque
+sean `NO_BANNER` sin bloque: se reportan como "Nivel 0: solo reporte" y no se crea
+ningun bloque para ellas. Una categoria `NO_BANNER` solo en
 algunas tiendas, o `BLOCKED`/`NON_SIMPLE`/`AMBIGUOUS`, no entra en esa lista: va a
 Review. El resumen del `report.md` indica cuantas categorias se recomienda crear.
 

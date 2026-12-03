@@ -24,15 +24,19 @@ changes outside that narrow scope retain the routes below.
 
 A separate explicit `topsort-magento` save command also permits standalone
 operational updates to existing Magento Content Blocks for category CLPBANNER
-SIMPLE/HERO only, under the [Magento skill](../../.github/skills/topsort-magento/SKILL.md).
+SIMPLE/HERO or MENUBANNER Beauty/Liquor/Accessories only, under the [Magento skill](../../.github/skills/topsort-magento/SKILL.md).
 It requires manual login, explicit source-to-DIV/block/store-view mapping and
 affirmative confirmation of exact snippet/version, entire destination batch,
 assignments and environment (staging/testing or production). Implementing or
 generating reports is not save authority. No nested agents for these operations.
-The same skill also allows, on explicit user request for CLPBANNER mode B, a narrow
-read-only inventory of `banner-category-` Content Blocks (metadata only: no block
+The same skill also allows, on explicit user request for CLPBANNER or MENUBANNER mode B,
+a narrow read-only inventory of `banner-category-` or `menu_banner_[ID]` Content Blocks
+(metadata only: no block
 content, export, edit or save) with the same manual login, confirmed DIV/environment
 and Admin network control; it is not save authority.
+For MENUBANNER saves it also permits read-only public visits to only the same-host
+HTTPS `href` URLs of the banner being saved, solely to resolve Magento category widgets
+(Category ID of the last breadcrumb), under the same capture and request-rate rules.
 This exception does not cover installing dependencies; `xlsxwriter` is pinned in
 `requirements.txt` and is used for the CLPBANNER Excel when already installed in the
 project environment, but installing it when missing is a separate, express,

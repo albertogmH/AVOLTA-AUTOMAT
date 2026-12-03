@@ -447,6 +447,9 @@ AMBIGUOUS o ERROR/BLOCKED. HERO es variante interna de CLPBANNER para el hero
 superior con fondo desktop/mobile, texto y CTA segun su contrato, no otro
 componente ni todos los banners complejos. El resto sigue NON_SIMPLE, sin
 implementar. No inferir HERO por llamarse Beauty/Liquor o ser categoria padre.
+Las categorias de nivel 0 (enlace principal del megamenu: Beauty, Liquor...) se
+clasifican y reportan igual, pero con la nota "Nivel 0: solo reporte"; no son
+candidatas a implementar ni a guardar en Magento.
 Check solo: sin HTML.
 
 En CLPBANNER SIMPLE el link es opcional: si no hay anchor, no reportar ausencia de

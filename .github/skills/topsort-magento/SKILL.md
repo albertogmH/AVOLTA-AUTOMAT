@@ -1,6 +1,6 @@
 ---
 name: topsort-magento
-description: "Usar solo con orden separada y explicita de guardar CLPBANNER SIMPLE/HERO en Content > Blocks existentes de Magento, con login manual y confirmacion exacta de entorno, destinos y lote, incluido produccion; o con peticion explicita del modo B de CLPBANNER para un inventario de solo lectura de bloques banner-category-, sin permiso de guardado; o, tras guardar en los existentes y con pregunta y confirmacion previas, para crear en All Store Views los bloques banner-category- que no existen."
+description: "Usar solo con orden separada y explicita de guardar CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor, Accessories) en Content > Blocks existentes de Magento, con login manual y confirmacion exacta de entorno, destinos y lote, incluido produccion; o con peticion explicita del modo B de CLPBANNER o MENUBANNER para un inventario de solo lectura de bloques banner-category- o menu_banner_[ID], sin permiso de guardado; o, tras guardar en los existentes y con pregunta y confirmacion previas, para crear en All Store Views los bloques banner-category- que no existen."
 ---
 
 # Topsort Magento
@@ -14,17 +14,24 @@ control de red o capacidad de verificar persistencia: BLOCKED, nunca exito simul
 Crear/modificar esta skill o sus permisos sigue la ruta Sensitive; la excepcion
 operativa standalone no exime su mantenimiento de validacion independiente.
 
-Tres operaciones, todas con login manual: guardar (secciones siguientes),
+Operaciones, todas con login manual: guardar CLPBANNER (secciones siguientes),
 [Inventario De Bloques (Solo Lectura)](#inventario-de-bloques-solo-lectura),
-usado por el modo B de CLPBANNER, y
+usado por el modo B de CLPBANNER,
 [Creacion De Bloques Nuevos](#creacion-de-bloques-nuevos-clpbanner-simple), fase
-final tras guardar. El inventario no concede permiso de guardado ni de creacion.
+final tras guardar CLPBANNER, y las dos de MENUBANNER:
+[Inventario MENUBANNER](#inventario-menubanner-solo-lectura) y
+[Guardado MENUBANNER](#guardado-menubanner-en-bloques-existentes). Los inventarios no
+conceden permiso de guardado ni de creacion.
 
 ## Alcance Y Autorizacion
 
-- Solo guardar codigo de banners superiores de categoria `CLPBANNER`, variantes
-  SIMPLE y HERO, en **Content > Blocks existentes**. TRENDING, MENUBANNER,
-  CLPCONTENT y otros tipos necesitan contrato separado; no adaptar este por analogia.
+- Guardar codigo de banners superiores de categoria `CLPBANNER`, variantes
+  SIMPLE y HERO, en **Content > Blocks existentes**; o `MENUBANNER` de Beauty,
+  Liquor y Accessories en sus bloques `menu_banner_[ID]` existentes, solo por su
+  [seccion propia](#guardado-menubanner-en-bloques-existentes). TRENDING, CLPCONTENT
+  y otros tipos necesitan contrato separado; no adaptar este por analogia. Las
+  secciones sobre CLPBANNER (Fuentes, Page Builder Row + HTML Code, Imagen Nativa,
+  Creacion) no se aplican a MENUBANNER salvo remision expresa.
 - Requiere orden separada explicita «guardar con topsort-magento» (o equivalente
   inequivoco), fuentes locales autorizadas y entorno/destino/lote confirmados.
   «Implementa», generar HTML/MD, editar un reporte o elegir MD **no autoriza guardar**.
@@ -46,7 +53,8 @@ final tras guardar. El inventario no concede permiso de guardado ni de creacion.
 1. Leer solo reportes/HTML locales autorizados. Inventariar **CADA entrada CLP
    real**, incluidos todos los miembros de grupos compartidos/multidioma.
    Omisiones, NO_OP, NO_BANNER, SKIPPED_ALREADY_TOPSORT, NON_SIMPLE,
-   AMBIGUOUS y ERROR/BLOCKED no son snippets guardables; conservar sus estados
+   AMBIGUOUS, ERROR/BLOCKED y las CLP de nivel 0 (enlace principal del megamenu:
+   Beauty, Liquor...; solo reporte) no son snippets guardables; conservar sus estados
    en el balance, sin crear candidatos vacios ni recuperar contenido por red.
 2. Un HTML por megamenu es un contenedor, **nunca un bloque Magento unico**.
    Separar cada segmento desde `<!-- Categoria ... -->`, con su comentario
@@ -111,7 +119,10 @@ Mapa Admin suministrado por el usuario (no deduce entorno ni mapping de stores):
 ## Red Admin: Un Controlador, Una Operacion
 
 - No ejecutar checker, preflight de homepage ni descubrimiento CLP para guardar:
-  no son prerrequisitos de esta ruta. No construir una home desde la URL Admin.
+  no son prerrequisitos de esta ruta. Unica excepcion: en MENUBANNER, las visitas
+  publicas de solo lectura de
+  [Href Con Directivas Magento](#href-con-directivas-magento-menubanner) para resolver
+  widgets de categoria. No construir una home desde la URL Admin.
   Navegacion limitada al login aprobado y Content > Blocks/destinos exactos;
   las reglas de navegacion publica del checker no autorizan ni definen Admin.
 - Una operacion Admin cada vez, una pagina activa; sin dos paginas escribiendo
@@ -313,7 +324,8 @@ entidades): el criterio de verificacion es el elemento visible.
    resultado; no usar `search=` (poco fiable). Abrir `cms/block/edit/block_id/<id>/`;
    comprobar identifier, titulo, Enabled y Store View = All Store Views (valor `0`).
 2. «Edit with Page Builder». Estructura valida: un solo HTML Code (Row 0 o 1), sin
-   elementos ocultos ni otros tipos; si no, CONFLICT_SKIP sin editar.
+   elementos ocultos ni otros tipos; si no, CONFLICT_SKIP sin editar (salvo la
+   estructura de [Imagen Nativa O Fondo En La Row](#bloques-con-imagen-nativa-o-fondo-en-la-row)).
 3. «Edit» del HTML Code, leer el textarea (original, solo en memoria) y «Close».
    NO_OP si ya es identico al snippet; omitir si ya tiene Topsort o si las `src`
    del original no coinciden con las del snippet.
@@ -336,6 +348,36 @@ El original oculto se conserva a proposito en el bloque; no borrarlo. Los bloque
 All Store Views afectan a todas las vistas del DIV: requieren la aprobacion
 explicita previa del lote.
 
+### Bloques Con Imagen Nativa O Fondo En La Row
+
+Regla del usuario (02/12/26, DIV8 #732 y #1105) para bloques existentes cuyo banner
+NO es Row + HTML Code, sino una imagen nativa de Page Builder, un Banner o una Row
+con imagen de fondo en su configuracion. Sustituye al CONFLICT_SKIP del paso 2 de la
+seccion anterior solo para esta estructura; el resto de reglas (inspeccion en lectura,
+diff/preview, confirmacion explicita ligada al snippet y al original observado,
+UA/Referer, 7 s entre operaciones, relectura independiente) siguen aplicando. Los pasos
+dentro del editor Page Builder van seguidos.
+
+Con el enlace de la imagen del banner (las `src` del banner ya se conocen, p. ej. por
+el reporte o la CLP publica, y el snippet las lleva):
+1. Ocultar (Hide) la imagen/banner/elemento que contiene la imagen; nunca borrarlo.
+2. Si no hay Row, arrastrar un Row al contenido y anadir dentro un HTML Code con el
+   snippet confirmado.
+
+Sin el enlace de la imagen del banner:
+1. Entrar en la imagen/banner/Row/elemento (editarlo, sin guardar cambios en el).
+2. Leer los enlaces de Image y Mobile Image (o del fondo de la Row) del propio banner.
+   Si hay directiva `{{media url=...}}`, usar la URL renderizada, no la directiva.
+3. Crear el HTML con esos enlaces a partir de la plantilla SIMPLE del contrato
+   (conservar alt y enlace solo si el original ya los tenia).
+4. Si no hay Row, arrastrar un Row al contenido y anadir dentro un HTML Code con ese
+   HTML.
+
+Verificacion (relectura): HTML Code visible igual al snippet byte a byte (misma
+normalizacion), elemento original oculto y con su contenido intacto, metadatos
+(identifier, titulo, Enabled, Store View) sin cambios. Si no, CONFLICT_AFTER_SAVE y
+parar. El elemento original se conserva oculto, como en la seccion anterior.
+
 ## Creacion De Bloques Nuevos (CLPBANNER SIMPLE)
 
 Fase final y opcional, solo CLPBANNER, para categorias que **no tienen ningun
@@ -343,7 +385,9 @@ bloque** `banner-category-[ID]`. No sustituye ni relaja login, red, UA, 429 ni
 secretos de esta skill.
 
 1. **Alcance.** Solo categorias sin bloque: NOT_FOUND del inventario o `NO_BANNER`
-   a crear del `report.md` del modo B. Un bloque que ya existe aunque no se vea
+   a crear del `report.md` del modo B. Nunca categorias de nivel 0 (enlace
+   principal del megamenu: Beauty, Liquor...): aunque falte su bloque, no se
+   crean ni se ofrecen; se reportan como solo reporte. Un bloque que ya existe aunque no se vea
    (deshabilitado, alcance por vistas, hueco de vistas, compartido) **no se crea**:
    se reporta como hueco o discrepancia. Justo antes de crear cada uno, buscar el
    identifier exacto en Content > Blocks, sin filtros de estado ni vista: cualquier
@@ -414,6 +458,267 @@ secretos de esta skill.
    hace cache flush ni afirma aspecto visual; los banners nuevos llevan imagenes y
    alt vacios hasta que el usuario los complete.
 
+## Inventario MENUBANNER (Solo Lectura)
+
+Operacion estrecha para el modo B de MENUBANNER
+([contrato](../topsort-implementer/references/menu-banner.md#modos-de-reporte-a-y-b)):
+lista metadatos de los bloques `menu_banner_[Category ID]` de Beauty, Liquor y
+Accessories. Solo lectura y sin contenido; no relaja login, red, UA, 429 ni secretos
+y no guarda nada. Reutiliza del
+[Inventario De Bloques](#inventario-de-bloques-solo-lectura) los pasos 1 (autorizacion
+por eleccion del modo B, DIV y entorno declarados por el usuario), 2 (login manual),
+5 (solo metadatos), 6 (red), 7 (guardar el mapa solo si se autoriza) y 8 a 10
+(nombre de vista a Store ID, resolucion por Category ID y bloque compartido), con
+`menu_banner_[ID]` en lugar de `banner-category-[ID]`. Diferencias:
+
+1. **Entrada.** Solo los Category ID de Beauty, Liquor y Accessories que la captura de
+   las homes de esa DIV ha confirmado. Nunca se lee el prefijo `menu_banner_` entero ni
+   otras categorias (Food, Gifts, New, Promotions...).
+2. **Filtro.** Content > Blocks, limpiar filtros heredados y filtrar Identifier por
+   `menu_banner_[ID]`, una consulta por ID (cada una es una operacion con su separacion
+   de 7 s). Exigir `identifier ===` exacto: descartar variantes (`-[hash]`, `_old`,
+   `_disabled`, `-e`, `_OLD`) y los legacy sin ID (`menu_banner_beauty`, `_es`,
+   `accessories_en`, `liquor_mex_can`...), que no son destino. Anotar total y filas
+   leidas; con mas de 200 filas leer todas las paginas sin duplicados ni huecos.
+3. **Contenido.** El grid puede devolver el campo `content` en su respuesta: no se
+   lee, no se procesa ni se guarda. El HTML solo se lee en el guardado, abriendo el
+   bloque.
+4. **Familia.** La familia sale del Category ID y del identifier exactos, nunca del
+   titulo (hay bloques `menu_banner_48` titulados «VTO» que son de Beauty).
+5. **Mismo identifier, varios bloques.** Es lo normal: un bloque por grupo de vistas e
+   idioma. Resolver por vista; vista sin bloque habilitado: hueco (`GAP`); ID sin
+   bloque: `NOT_FOUND`. Nunca se crean bloques MENUBANNER.
+6. **Vistas y Store IDs.** El grid da solo el nombre jerarquico (recortado e indentado).
+   El Store ID exacto de cada vista se lee del bloque al abrirlo para guardar (campo
+   `store_id` del formulario, ver
+   [Guardado MENUBANNER](#guardado-menubanner-en-bloques-existentes)); en el inventario
+   se cruza el nombre con `storesDB/stores.db` y lo que no case queda sin mapear.
+
+## Guardado MENUBANNER En Bloques Existentes
+
+Procedimiento del mismo agente, sin subagentes, para escribir el HTML ya generado por
+checker e implementer en los bloques `menu_banner_[ID]` existentes. La estructura de
+estos bloques se sondeo en solo lectura en DIV1-6, 8 y 9 (02/12/26). Ejecucion
+registrada: DIV9, produccion, 02/12/26, bloque 2227 (Accessories, region vacia, 11
+vistas EN), SAVED_VERIFIED; una sola ejecucion, no otras DIV ni estructuras. Se guardo SIN el
+`<style>` canonico (regla posterior): ese bloque queda pendiente de una actualizacion
+con el style, con su propia confirmacion.
+
+**Autorizacion y alcance.**
+- Orden separada explicita («guardar MENUBANNER con topsort-magento» o equivalente
+  inequivoco). «Implementa» o generar MD/HTML nunca autoriza guardar.
+- Fuente unica: el `report.md` y los HTML del modo B de la DIV
+  (`MENUBANNER-div[N]/`). Solo se tocan las entradas `TO IMPLEMENT` de ese reporte:
+  bloque existente, identifier exacto `menu_banner_[Category ID]` de Beauty, Liquor o
+  Accessories. Nada de otras categorias ni variantes/legacy; nunca crear, eliminar ni
+  cambiar identifier, titulo, estado o asignaciones.
+- El guardado va bloque a bloque y puede afectar a muchas vistas (un bloque por
+  grupo de vistas e idioma). La confirmacion nombra el bloque, su identifier, el
+  snippet, los Store IDs y nombres de TODAS las vistas con su recuento real, las
+  capturadas y las no verificadas. Un cambio de recuento o de vistas invalida la
+  confirmacion. Para pruebas, un bloque de pocas vistas.
+- Login manual, DIV y entorno declarados por el usuario (produccion incluida) y
+  confirmacion afirmativa exacta del lote segun
+  [Inspeccion, Confirmacion Y Guardado](#inspeccion-confirmacion-y-guardado) (puntos 3,
+  4 y 6) y de
+  [Fuentes, Separacion E Identidad](#fuentes-separacion-e-identidad) (puntos 4 a 6):
+  mapping de tiendas a bloque, snippet exacto y todas las vistas afectadas, incluidas
+  las que no estaban en la seleccion. Red y 7 s por operacion segun
+  [Red Admin](#red-admin-un-controlador-una-operacion), una DIV y un bloque a la vez.
+- **Ya Topsort.** Un bloque con tags Topsort y sin entrada `TO IMPLEMENT` en el
+  reporte no se toca, por redundante. Solo se actua si el reporte lo lista con el
+  defecto, y unicamente `TO IMPLEMENT (REPAIR ID)` (cambio del valor del atributo `id`
+  del `<topsort-banner>` al ID de su familia, p. ej. un `beauty-menu-banner-1` dentro
+  de un bloque Accessories). `RANK_OVER_3`, `LINK_TEMPLATE` y demas defectos son solo
+  reporte.
+
+**Snippet guardable** = `<style>` canonico + comentario `<!-- WPP ... -->` + `<topsort-banner>`
+completo del reporte; el comentario informativo y los fences no se copian. Validarlo
+localmente antes de abrir el Admin; si falla, `BLOCKED_SNIPPET` y no se toca el bloque:
+- `<style>` canonico ARRIBA, una sola vez, tenga o no slots `data-ts-no-fallback`:
+```html
+<style>
+.menu-banners topsort-banner[data-ts-no-fallback] {
+    display: none;
+}
+.menu-banners topsort-banner-slot[data-ts-no-fallback] {
+    display: none;
+}
+</style>
+```
+  Los reportes generados antes de esta regla no lo llevan: se antepone al snippet al
+  prepararlo (identico, sin tocar el resto) y el diff lo muestra. Si el reporte ya lo
+  trae (comparacion sin diferencia de espacios), no se duplica. Otro `<style>` distinto
+  o un segundo `<style>`: `BLOCKED_SNIPPET`. El snippet con el style es la version
+  exacta que se confirma y se verifica;
+- un unico `<topsort-banner>` con el `id` exacto de la familia del bloque
+  (`beauty-menu-banner-1`, `liquor-menu-banner-1`, `accessories-menu-banner-1`; en
+  Accessories tambien vale `accesories-menu-banner-1` solo en un `REPAIR ID` que
+  conserva esa grafia);
+- EXACTAMENTE tres slots `predefined` con ranks 1, 2, 3 en ese orden; nunca un rank 4
+  o superior ni mas de tres slots;
+- sin `.banner-blocks`, mirror, `<script`, handlers `on*`, directivas desconocidas ni
+  `link_block.phtml`/`link_inline.phtml`; los `href` del mismo host van relativos.
+
+**Procedimiento por bloque** (una operacion Admin cada vez; los pasos dentro del
+editor Page Builder, seguidos, como en
+[Bloques Con Page Builder](#bloques-con-page-builder-row--html-code)):
+1. En Content > Blocks, limpiar filtros y filtrar Identifier por el `menu_banner_[ID]`
+   de la entrada; exigir `identifier ===` exacto y el block ID del reporte. Comprobar
+   titulo, Enabled y Store View contra el reporte. Distinto o ambiguo: `CONFLICT`,
+   detener. No encontrado: `NOT_FOUND`, no se crea.
+2. Abrir `cms/block/edit/block_id/<id>/` y «Edit with Page Builder».
+3. Estructura. Contar los HTML Code (varios es normal: los anteriores se conservan
+   ocultos). El Row es opcional y se respeta tal cual: si el HTML Code antiguo esta en
+   un Row, el duplicado queda dentro de ese mismo Row; si el bloque no tiene Row, NO se
+   anade ninguno (se duplica el HTML Code suelto y el nuevo queda en la raiz). Un HTML Code esta
+   oculto si su `.pagebuilder-content-type-wrapper` padre lleva
+   `pagebuilder-content-type-hidden` (la clase no esta en `.pagebuilder-html`). Exigir
+   EXACTAMENTE un HTML Code visible y ningun otro tipo de contenido visible (imagen,
+   banner, texto); si no, `CONFLICT_SKIP` sin editar.
+4. «Edit» del HTML Code visible; leer el textarea (el original, solo en memoria) y
+   «Close». Segun su contenido:
+   - `<topsort-banner` fuera de comentarios: `SKIPPED_ALREADY_TOPSORT`, salvo entrada
+     `REPAIR ID` (ver abajo);
+   - directiva `{{block ...}}` (p. ej. `menu_banner_additional`): `CONFLICT_SKIP`, es
+     contenido opaco que el HTML del reporte no conserva;
+   - identico al snippet final (con style y `href` sustituidos): `NO_OP`;
+   - las imagenes del original (nombre final del archivo, resolviendo `{{media url=...}}`)
+     deben ser las de los fallbacks del snippet, con su orden relativo y el numero que
+     marca la tabla de ranks del contrato; si no coinciden, `CONFLICT_SKIP` (reporte
+     obsoleto o bloque equivocado). Un original sin banners (region vacia) con snippet
+     de tres slots sin fallback es valido.
+5. **Sustitucion de `href` por las directivas Magento del original** (dentro del mismo
+   flujo, con el HTML Code ya leido en el paso 4 y ANTES de duplicar; ver
+   [Href Con Directivas Magento](#href-con-directivas-magento-menubanner)). El snippet
+   resultante es el que se pega, se compara en `NO_OP` y se verifica en la relectura.
+6. Antes de editar, preview/diff redactado y confirmacion ya vigente del lote (que
+   cubre el snippet del reporte y esta regla de sustitucion; el resultado por bloque se
+   informa en el balance); revalidar metadata y original justo antes de editar para no
+   pisar cambios concurrentes.
+7. Seguidos: «Duplicate» del HTML Code visible (queda junto al original: en su Row si
+   lo tiene, suelto si no), «Hide» del original, «Edit» del duplicado, rellenar el textarea con
+   el snippet y «Save» del modal. Usar hover y clic normal (no `force`).
+8. Comprobar en el editor: original con la clase de oculto en su wrapper padre,
+   duplicado visible, los HTML ocultos previos siguen ocultos y hay uno mas que antes.
+   El original oculto se conserva, no se borra.
+9. «Close Full Screen» (ir atras), esperar unos 6 s y «Save» de la pagina
+   (`#save-button`); esperar «You saved the block.» (leer solo `.message-success` y el
+   `block_id` de la URL).
+10. Relectura independiente (operacion separada). `SAVED_VERIFIED` solo si:
+   identifier, titulo, Enabled y Store View no cambian; hay un HTML Code mas que antes;
+   el visible, decodificado (`&lt;`, `&gt;`, `&quot;`, `&amp;`), con `\r\n` a `\n` y
+   `trimEnd`, es identico al snippet final (tras la sustitucion de `href`) byte a byte; el original queda oculto e identico a
+   lo leido; los ocultos previos quedan intactos, el Row, si lo hay, no cambia y no aparece ningun
+   Row nuevo si no lo habia. Si no,
+   `CONFLICT_AFTER_SAVE` y parar.
+
+**Detalle verificado (DIV9, bloque 2227).** Metadatos y vistas: en la pagina del bloque,
+`input[name=title]`, `input[name=identifier]`, `input[name=is_active]` y
+`select[name=store_id]` (valores de `selectedOptions` = Store IDs exactos de todas las
+vistas). El grid solo da el nombre jerarquico, indentado y largo: usar los Store IDs del
+formulario para el mapping, el recuento de vistas y la confirmacion, y comprobarlos de
+nuevo justo antes de guardar. Editor Page Builder:
+- Abrir con «Edit with Page Builder» y esperar ~4,5 s. Estructura valida: HTML Code
+  (`.pagebuilder-content-type.pagebuilder-html`) con o sin Row; en el 2227, 1 Row con 1
+  HTML Code, nada oculto. El
+  texto del stage de una region vacia es `<div class="menu-banners"> </div>`.
+- En el elemento HTML Code, tras hover: `.duplicate-structural`,
+  `.hide-show-content-type` (sobre el original, que es el primero) y
+  `.edit-content-type` (sobre el duplicado, el segundo). Cuidado: un
+  `.edit-content-type` generico puede ser el del Row; acotar al elemento HTML Code.
+- El panel de edicion carga con retraso: `waitForSelector('textarea[name=html]')` y
+  ~2 s antes de leer o rellenar; rellenar con `fill` y comprobar `inputValue`. Boton
+  `Save`/`Close` del panel en `.pagebuilder_modal_form_pagebuilder_modal_form_modal`.
+  No cerrar el panel con Escape: deja el stage a medias. Si se atasca, recargar el
+  bloque (no se guardo nada) y repetir duplicar, ocultar y editar en una sola llamada.
+- Comprobar antes de guardar: original oculto (clase `pagebuilder-content-type-hidden`
+  en un ancestro), duplicado visible con el snippet, ambos en el mismo contenedor (el Row, si lo hay). Luego
+  `getByTitle('Close Full Screen')`, esperar ~6 s y `#save-button` con
+  `click({noWaitAfter:true})`; sondear `.message-success` («You saved the block.»; el
+  aviso sobre «restricted elements» se informa y no bloquea) y la URL con `block_id`.
+Relectura independiente: valen el grid JSON (`mui/index/render`, filtro Identifier
+exacto; su `content` viene escapado con `&lt;`, decodificar) o la pagina del bloque. El
+oculto se detecta por `[data-pb-style=ID]{display:none}` en el `<style>` y el visible
+no lleva `data-pb-style`; comparar el visible con `\r\n`->`\n` y `trimEnd`.
+Pasada la relectura el cambio puede no verse aun en la web por la cache de pagina; esta
+skill no vacia caches y el balance no afirma que se vea.
+
+### Href Con Directivas Magento (MENUBANNER)
+
+El HTML del reporte sale de las homes ya renderizadas: sus `href` son URLs reales
+(absolutas o relativas `/idioma/storeID/...`), mientras que el bloque de Magento lleva
+directivas (`{{store direct_url='x'}}`, `{{store url='x'}}` o `{{widget type="Magento\Catalog\Block\Category\Widget\Link"
+template="Magento_Catalog::category/widget/link/link_href.phtml" id_path="category/1285"}}`).
+Antes de duplicar y ocultar, con el HTML Code actual ya leido, se restauran esas
+directivas en el snippet:
+
+1. **Alcance.** Solo el atributo `href` de los `<a>` del `<topsort-banner>` del snippet.
+   No se tocan `src` ni imagenes, textos, comentarios, style ni ningun otro atributo.
+2. **Fuente.** El HTML Code leido, ignorando lo comentado (`<!-- -->`), en orden: por
+   cada item del original (`menu-banners__item`), el `href` de la imagen y el del CTA.
+   Un `href` cuenta como directiva si contiene `{{store ` o `{{widget `.
+3. **Original sin directivas** (todos los links son URLs normales o no hay links): no
+   se hace nada; el snippet conserva los `href` del reporte. Aplica igual a los bloques
+   compartidos por varias vistas: lo que importa es que el contenido y Topsort sean
+   correctos.
+4. **Resolucion de directivas.**
+   - `{{store direct_url='x'}}` y `{{store url='x'}}`: la ruta `x` (sin barras
+     sobrantes ni query distinta) se compara con la ruta del `href` del reporte, sin host
+     ni prefijo `/idioma/storeID/`.
+   - `{{widget ... id_path="category/N"}}`: se resuelve visitando en solo lectura la
+     URL del `href` del reporte de ese link (solo mismo host, HTTPS, redirects
+     validados, nunca otra URL) y leyendo el Category ID del ultimo crumb (`category[ID]`,
+     [Category ID](../topsort-implementer/references/clp-banner.md#category-id)). Coincide
+     si ID == N. Sin breadcrumb, sin `category[ID]`, ultimo crumb que no corresponde a la
+     URL, 403, timeout o redireccion invalida: no resuelto.
+   - Red de esas visitas (ampliacion estrecha de la excepcion no-crawl, solo para
+     resolver estos widgets): User-Agent `Avolta_QA_Tester` y Referer del checker
+     verificados, captura sin descargar imagenes ni medios
+     ([Captura HTML](../topsort-checker/SKILL.md#captura-html-sin-descargar-imagenes-ni-videos)),
+     una pagina cada vez, contadas en la ventana de 12 peticiones/10 s
+     ([Control De Peticiones](../topsort-checker/SKILL.md#control-de-peticiones-y-recuperacion-429)),
+     timeout de 35 s, sin reintentos, una visita por URL distinta del lote (resultado en
+     memoria) y solo cuando haga falta resolver un widget de categoria. Cualquier 429 es
+     `STOP` con la recuperacion de [Red Admin](#red-admin-un-controlador-una-operacion).
+     No se visita nada mas, ni enlaces de esas paginas, ni Admin como sustituto.
+5. **Mismo bloque** (caso normal): el numero de items con link del original coincide con
+   el de slots con fallback del reporte (los slots `data-ts-no-fallback` no llevan link).
+   Se empareja por orden (item i con fallback i, imagen con imagen, CTA con CTA), se
+   verifica cada par con el punto 4 y, si TODOS coinciden, cada `href` del reporte se
+   sustituye por la directiva del original, copiada literalmente (comillas internas
+   incluidas, sin reserializar).
+6. **No es el mismo bloque o algun par no coincide** (distinto numero de items, ruta o
+   Category ID distintos, o par no resuelto): se resuelve cada `href` distinto del
+   snippet (`direct_url`/`url` por ruta; para widgets, una visita por `href` distinto del
+   reporte, sin pasar de los links del propio snippet) y cada directiva del original se
+   empareja con el `href` del reporte que le coincide, sin importar la posicion; solo
+   esos se sustituyen. Lo que siga sin emparejar se pregunta al usuario por bloque
+   (`ask_user`), listando las directivas del original y los `href` del reporte lado a
+   lado con lo resuelto; solo se sustituye lo que confirma. Sin respuesta o rechazo: ese
+   `href` queda como el reporte (`HREF_SIN_MATCH`) y se informa.
+6. **Template del widget.** Un `link_block.phtml` o `link_inline.phtml` del original
+   (defecto conocido, no genera URL) no se copia: se usa `link_href.phtml` con el mismo
+   `id_path`, anotando el ajuste.
+7. **Registro.** Por bloque, el balance indica cuantos `href` se sustituyeron
+   (`HREF_SUSTITUIDOS n`), cuales por ruta y cuales por Category ID (con las visitas
+   hechas) y cuales quedaron como el reporte.
+   Un solo snippet final por bloque; nada de lo anterior cambia el style, el comentario
+   WPP, los ranks ni el `id`.
+8. **Repair ID** no sustituye `href` (solo cambia el `id`).
+
+**REPAIR ID.** No antepone el `<style>`: el unico cambio permitido es el valor del `id`.
+El snippet derivado es el original leido con SOLO el valor del atributo
+`id` del `<topsort-banner>` cambiado al `<id esperado>` del reporte (familia correcta;
+en Accessories, la grafia mayoritaria de esa DIV, sin evidencia `accessories`); si hay
+mas de un cambio, o el `id` ya es valido para la familia (cualquier grafia en
+Accessories), `CONFLICT_SKIP`. Mostrar el diff exacto y seguir los pasos
+anteriores; la verificacion compara contra ese derivado.
+
+Fallos (`NOSUBMIT`, 502/504, 429, timeouts) y estados:
+[Fallos Y Estados](#fallos-y-estados-guardado-y-creacion). Timeout o 429 durante el
+guardado: `UNKNOWN`, sin reintento ni rollback automaticos; releer en modo lectura.
+
 ## Fallos Y Estados (Guardado Y Creacion)
 
 - **502/504 al guardar:** UNKNOWN. No reintentar a ciegas: esperar ~1 min y
@@ -429,7 +734,10 @@ secretos de esta skill.
 - **429:** STOP; aplicar la recuperacion de Red Admin (330 s y curl a una home
   publica autorizada, nunca al Admin).
 - Estados del balance: SAVED_VERIFIED, CREATED_VERIFIED, SKIPPED_EXISTS, NO_OP,
-  UNKNOWN, CONFLICT, STOP (429), PRE_SAVE_ABORT (nada guardado) y NOSUBMIT.
+  UNKNOWN, CONFLICT, STOP (429), PRE_SAVE_ABORT (nada guardado) y NOSUBMIT. En
+  MENUBANNER ademas: SKIPPED_ALREADY_TOPSORT, CONFLICT_SKIP (estructura o contenido no
+  admitido, sin editar), BLOCKED_SNIPPET (snippet invalido, sin tocar el bloque),
+  NOT_FOUND, GAP y CONFLICT_AFTER_SAVE.
 
 ## Progreso Y Entrega
 
