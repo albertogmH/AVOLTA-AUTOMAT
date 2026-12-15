@@ -463,9 +463,11 @@ recomienda B; el usuario elige. Solo CLPBANNER: el resto de tipos no cambia.
 
 - **Modo A, sin Magento (store por store).** Comportamiento de
   [Entrega Por Store E Idioma](#entrega-por-store-e-idioma-modo-a), sin cambios de
-  contenido. Se usa si el usuario no quiere iniciar sesion en Magento o declina el login.
+  contenido. Se usa si el usuario no quiere usar Magento o declina el inventario.
 - **Modo B, con Magento (por categoria y bloque).** Preferido y mas rapido: ahorra
-  llamadas. Requiere que el usuario haga el login manual y acepte un inventario de
+  llamadas y el usuario no inicia sesion: el agente ejecuta el script de inventario,
+  que se autentica solo con las credenciales de `.env` sin que el agente las lea (login
+  manual solo como respaldo si el script queda BLOCKED). Requiere que el usuario acepte un inventario de
   SOLO LECTURA del Admin, segun
   [Inventario De Bloques (Solo Lectura)](../../topsort-magento/SKILL.md#inventario-de-bloques-solo-lectura).
   La oferta describe ese alcance (solo metadatos de bloques `banner-category-`, sin

@@ -1,21 +1,23 @@
 ---
 name: topsort-checker
-description: "Usar con URLs o tiendas/destinos para resolver sus homes e idiomas y comprobar Topsort TRENDING, MENUBANNER, CLPBANNER o CLPCONTENT (contenido inferior de 2/3 columnas en CLP), tags, slots, ranks y bindings en solo lectura."
+description: "Usar con URLs o tiendas/destinos para resolver sus homes e idiomas y comprobar Topsort TRENDING, MENUBANNER, CLPBANNER, CLPCONTENT (contenido inferior de 2/3 columnas en CLP) o SPONSORED (Sponsored Products en Home y CLP de Beauty/Liquor/Accessories), tags, slots, ranks y bindings en solo lectura."
 ---
 
 # Topsort Checker
 
-Dispatcher reutilizable: `whats-trending` (`TRENDING`), `MENUBANNER`, `CLPBANNER` y `CLPCONTENT`.
+Dispatcher reutilizable: `whats-trending` (`TRENDING`), `MENUBANNER`, `CLPBANNER`, `CLPCONTENT` y `SPONSORED` (solo check).
 Otros tipos: UNSUPPORTED, solicitar contrato sin intentar deteccion. Lee el
 [contrato Trending](./../topsort-implementer/references/whats-trending.md), el
 [contrato MENUBANNER](./../topsort-implementer/references/menu-banner.md) o el
 [contrato CLPBANNER](./../topsort-implementer/references/clp-banner.md) o el
-[contrato CLPCONTENT](./../topsort-implementer/references/clp-content.md)
+[contrato CLPCONTENT](./../topsort-implementer/references/clp-content.md) o el
+[contrato SPONSORED](./../topsort-implementer/references/sponsored.md)
 segun el tipo antes de clasificar. Si falta el tipo, preguntar "Que componente
-quieres: TRENDING, MENUBANNER (MEGAMENU), CLPBANNER o CLPCONTENT?" antes de comprobar/implementar;
+quieres: TRENDING, MENUBANNER (MEGAMENU), CLPBANNER, CLPCONTENT o SPONSORED?" antes de comprobar/implementar;
 no asumir ni comprobar varios. MEGAMENU/mega menu es alias de MENUBANNER,
 TRENDING/What's Trending es `whats-trending`, CLP banner/hero es `CLPBANNER`.
 Contenido editorial inferior de CLP de dos/tres columnas es `CLPCONTENT`.
+Sponsored Products es `SPONSORED`.
 No repetir si ya esta indicado.
 Consulta directa, sin pipeline ni delegacion.
 Un unico proceso controla toda la red del pedido y permite hasta dos paginas
@@ -290,7 +292,7 @@ recursos que el pedido no necesita. Aplicar siempre la espera mas restrictiva.
 
 ## Captura HTML Sin Descargar Imagenes Ni Videos
 
-Regla solo para la captura de paginas CLP (CLPBANNER y CLPCONTENT), tanto en
+Regla solo para la captura de paginas CLP (CLPBANNER, CLPCONTENT y SPONSORED), tanto en
 checker como en captura para implementer. NO aplica a homes (TRENDING,
 MENUBANNER ni la lectura de megamenus), al preflight curl ni al Admin Magento:
 esas paginas cargan con normalidad todos sus recursos, sin abortar ninguno por
@@ -388,10 +390,11 @@ es obtener HTML y atributos, no descargar ni comprobar los archivos visuales.
    no aprobados. Verifica destino inicial y cada redireccion antes de seguir;
    si la herramienta no permite ese control, ERROR/BLOCKED. No crawl, SSO,
    formularios, sesiones autenticadas ni navegacion a enlaces de tarjetas.
-   Unica excepcion, solo CLPBANNER y CLPCONTENT: visitar con el unico controlador
+   Unica excepcion, solo CLPBANNER, CLPCONTENT y SPONSORED: visitar con el unico controlador
    y hasta dos paginas en curso tras el preflight las URLs de la lista
    de enlaces de los megamenus de la home seleccionada (mismo host, HTTPS, sin
    Brands/Brand Boutique), con las mismas validaciones; nada mas se sigue.
+   SPONSORED visita solo los enlaces de nivel 0 de Beauty, Liquor y Accessories.
    Cache-busting opcional y desactivado por defecto: no preguntar si se activa.
    Sin peticion expresa del usuario para el pedido actual, conservar las URLs y
    sus queries originales sin anadir parametros de cache-busting.
@@ -427,6 +430,13 @@ es obtener HTML y atributos, no descargar ni comprobar los archivos visuales.
    permanente ni sustituto de medicion actual.
 
 ## Inspeccion
+
+SPONSORED usa exclusivamente su contrato (marcadores de widget renderizado, comentario
+`WPP Sponsored`, Home y solo CLP de nivel 0 de Beauty/Liquor/Accessories por `category[ID]`
+40/20/50). Estados REGISTERED, NOT_REGISTERED, ABSENT, NOT_APPLICABLE, AMBIGUOUS y BLOCKED
+sustituyen a la tabla de Estados Por Candidato. Solo check, sin HTML; no aplicar
+tags, slots, ranks, bindings ni CSS de otros tipos, ni contar `topsort-sponsored` del listado
+de productos o el minicart como el bloque.
 
 CLPCONTENT usa exclusivamente su contrato para el bloque editorial inferior de
 2/3 columnas. Reutiliza descubrimiento y Category ID de CLPBANNER, no su banner

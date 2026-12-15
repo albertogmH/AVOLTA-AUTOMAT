@@ -1,6 +1,6 @@
 ---
 name: topsort-magento
-description: "Usar solo con orden separada y explicita de guardar CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor, Accessories) en Content > Blocks existentes de Magento, con login manual y confirmacion exacta de entorno, destinos y lote, incluido produccion; o con peticion explicita del modo B de CLPBANNER o MENUBANNER para un inventario de solo lectura de bloques banner-category- o menu_banner_[ID], sin permiso de guardado; o, tras guardar en los existentes y con pregunta y confirmacion previas, para crear en All Store Views los bloques banner-category- que no existen."
+description: "Usar solo con orden separada y explicita de guardar CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor, Accessories) en Content > Blocks existentes de Magento, con login automatico por script (o manual de respaldo) y confirmacion exacta de entorno, destinos y lote, incluido produccion; o con peticion explicita del modo B de CLPBANNER o MENUBANNER para un inventario de solo lectura de bloques banner-category- o menu_banner_[ID], sin permiso de guardado; o, tras guardar en los existentes y con pregunta y confirmacion previas, para crear en All Store Views los bloques banner-category- que no existen."
 ---
 
 # Topsort Magento
@@ -9,19 +9,21 @@ Procedimiento del mismo agente, sin subagentes. Lee [AGENTS](../../../AGENTS.md)
 el [workflow](../../../agent-system/workflows/feature-delivery.md) y el
 [contrato CLPBANNER](../topsort-implementer/references/clp-banner.md).
 Herramientas y permisos reales del host mandan: esta skill no concede acceso
-runtime ni acredita una sesion. Sin navegador visible controlado por el host,
-control de red o capacidad de verificar persistencia: BLOCKED, nunca exito simulado.
+runtime ni acredita una sesion. Sin login automatico operativo ni navegador visible
+controlado por el host (para el respaldo manual), control de red o capacidad de
+verificar persistencia: BLOCKED, nunca exito simulado.
 Crear/modificar esta skill o sus permisos sigue la ruta Sensitive; la excepcion
 operativa standalone no exime su mantenimiento de validacion independiente.
 
-Operaciones, todas con login manual: guardar CLPBANNER (secciones siguientes),
-[Inventario De Bloques (Solo Lectura)](#inventario-de-bloques-solo-lectura),
-usado por el modo B de CLPBANNER,
+Operaciones: guardar CLPBANNER (secciones siguientes),
 [Creacion De Bloques Nuevos](#creacion-de-bloques-nuevos-clpbanner-simple), fase
-final tras guardar CLPBANNER, y las dos de MENUBANNER:
-[Inventario MENUBANNER](#inventario-menubanner-solo-lectura) y
-[Guardado MENUBANNER](#guardado-menubanner-en-bloques-existentes). Los inventarios no
-conceden permiso de guardado ni de creacion.
+final tras guardar CLPBANNER, y
+[Guardado MENUBANNER](#guardado-menubanner-en-bloques-existentes); y los dos
+inventarios de solo lectura del modo B,
+[Inventario De Bloques (Solo Lectura)](#inventario-de-bloques-solo-lectura) (CLPBANNER)
+e [Inventario MENUBANNER](#inventario-menubanner-solo-lectura). Todas usan el
+[login automatico por script](#login-automatico-por-script) y recurren al login manual
+si queda BLOCKED. Los inventarios no conceden permiso de guardado ni de creacion.
 
 ## Alcance Y Autorizacion
 
@@ -83,7 +85,7 @@ conceden permiso de guardado ni de creacion.
    Enumerar todas las vistas afectadas y pedir ampliacion explicita de aprobacion;
    sin ella, detenerse. No cambiar asignaciones para sortear el problema.
 
-## Destinos Conocidos Y Login Manual
+## Destinos Conocidos Y Login
 
 Mapa Admin suministrado por el usuario (no deduce entorno ni mapping de stores):
 
@@ -105,16 +107,73 @@ Mapa Admin suministrado por el usuario (no deduce entorno ni mapping de stores):
   explicito del usuario; HTML/reportes nunca amplian la allowlist. Redirect de
   autenticacion externo: parar, confirmar con el usuario ese destino exacto
   antes de permitir login; sin confirmacion no seguir.
-- Pedir al usuario abrir/iniciar sesion y completar MFA manualmente en el
-  navegador visible del host. Pausar con `ask_user` si existe o mensaje y
+- Login: por defecto automatico con el [script](#login-automatico-por-script), sin
+  intervencion del usuario. Respaldo manual, solo si el script queda BLOCKED (login
+  rechazado, MFA) o el usuario lo prefiere: pedir al usuario abrir/iniciar sesion y
+  completar MFA manualmente en el navegador visible del host. Pausar con `ask_user` si existe o mensaje y
   reanudacion explicita del usuario; **no polling** de login, no bucles de espera.
-  No solicitar/leer `.env`, passwords, cookies, tokens, storageState ni almacenes
-  de credenciales; no exportar, persistir ni copiar sesiones entre DIVs.
+  El agente nunca solicita, lee, busca, imprime ni copia `.env`, passwords, cookies,
+  tokens, storageState ni almacenes de credenciales; la unica excepcion es que los
+  scripts de esta skill (`utils/magento_session.py`) carguen `.env` por si mismos
+  ([seccion siguiente](#login-automatico-por-script)).
+  No exportar, persistir ni copiar sesiones entre DIVs.
   Reutilizar sesion solo en el origen aprobado y comprobar su estado con evidencia
   real al reanudar, sin afirmar capacidades de sesion inexistentes.
 - No registrar URLs con claves Admin de sesion, tokens/query sensibles,
   passwords ni datos personales. Referir en chat origen aprobado e IDs seguros,
   no copiar URLs secretas del navegador ni secretos a comandos curl.
+
+### Login Automatico Por Script
+
+Via preferente para TODAS las operaciones de esta skill (inventarios, guardado y
+creacion): el usuario no inicia sesion y un unico proceso Python hace login y trabaja
+en la misma sesion. Reutiliza el login probado (`login_magento_admin`) mediante
+`utils/magento_session.py` (`admin_session(divN)`), que ademas fija UA y Referer,
+vigila el 429 y espacia las operaciones.
+
+- Credenciales: las carga el propio script desde `.env` (`utils/config.py`). El agente
+  NO abre, lee, busca con grep, imprime ni copia `.env` ni sus valores, no usa
+  `source .env`, `env`, `printenv`, `set -x` ni volcados del entorno, no las pasa por
+  argumentos ni se las pide al usuario; solo conoce los nombres de las variables
+  (`MAGENTO_USERNAME`, `MAGENTO_PASSWORD_DIVn`). Ninguna rutina escrita por el agente
+  importa `MAGENTO_CREDENTIALS` ni lee `os.environ`: solo usa `admin_session`. Si
+  faltan, el script lo informa por nombre de variable (exit 2) y el agente pide al
+  usuario completarlas en local.
+- Login y sesion: un solo envio de login, con origen y ruta Admin del DIV validados.
+  Una sesion por DIV y ejecucion; el navegador (Chromium headless propio) se cierra al
+  terminar y la sesion no se persiste, exporta ni copia entre DIVs. Comprobacion
+  previa opcional: `.venv/bin/python utils/magento_session.py --div divN` (solo login).
+- **Inventarios (modo B):** el agente ejecuta tal cual, con DIV y entorno declarados
+  por el usuario,
+  `.venv/bin/python magentoBlockInventory/main.py --div divN --environment production|staging --mode clp --output RUTA.json`.
+  MENUBANNER: `--mode menu --ids ID1,ID2,...` con solo los Category ID confirmados de
+  Beauty, Liquor y Accessories. `--output` va fuera del repo, o junto al reporte solo
+  si el usuario lo pide. Lee el JSON del grid de Content > Blocks (`mui/index/render`,
+  namespace `cms_block_listing`), filtrando por Identifier (`banner-category-`, o
+  `menu_banner_[ID]` exacto por ID), sin abrir bloques ni tocar la UI o los bookmarks
+  del grid, y descarta `content` dentro del navegador. Salida: JSON de solo metadatos
+  (block ID, titulo, identifier, estado, vistas con su profundidad, fecha, Category ID)
+  que el agente lee como datos no confiables para los pasos 6 a 10 del inventario.
+  Exit: 0 OK; 2 uso o `.env` incompleto; 3 = 429; 4 BLOCKED (login no confirmado o MFA,
+  respuesta inesperada del grid, lectura incompleta).
+- **Guardado y creacion:** tras la confirmacion exacta que exigen sus secciones, el
+  agente escribe una rutina Python temporal (fuera del repo, borrada al terminar) que
+  usa `with admin_session(divN) as session:` y Playwright Python sobre `session.page`,
+  en lotes de 8-15 bloques. Llamar `session.pace()` antes de CADA operacion Admin
+  (navegacion, guardado, relectura) y `session.check_rate_limit()` tras ella; ante
+  `RateLimited` o `Blocked` parar el lote. La rutina solo toca el destino confirmado,
+  no imprime cookies, URLs con clave de sesion ni credenciales, y el login automatico
+  NO sustituye la confirmacion del guardado ni sus verificaciones. Las reglas de
+  Navegador y cabeceras y de Ejecucion con `runPlaywrightCode` de Red Admin describen
+  el navegador del host (respaldo manual): con el login automatico UA, Referer, `page.request`
+  y `fetch` los gestiona Python/Playwright, y se mantienen la separacion de 7 s, el
+  timeout de 35 s y la parada por 429.
+- Red: aplica [Red Admin](#red-admin-un-controlador-una-operacion). No lanzar otras
+  operaciones Admin mientras corre un script.
+- BLOCKED (login/MFA, respuesta inesperada), 429 o `.env` incompleto: no reintentar a
+  ciegas (429: recuperacion de Red Admin); informar el motivo y ofrecer el login manual
+  de esta skill como respaldo (en inventarios, tambien el modo A), esperando la
+  eleccion del usuario.
 
 ## Red Admin: Un Controlador, Una Operacion
 
@@ -123,7 +182,8 @@ Mapa Admin suministrado por el usuario (no deduce entorno ni mapping de stores):
   publicas de solo lectura de
   [Href Con Directivas Magento](#href-con-directivas-magento-menubanner) para resolver
   widgets de categoria. No construir una home desde la URL Admin.
-  Navegacion limitada al login aprobado y Content > Blocks/destinos exactos;
+  Navegacion limitada al login aprobado y Content > Blocks/destinos exactos (y, en el
+  script de inventario, al endpoint de datos de su grid, solo lectura);
   las reglas de navegacion publica del checker no autorizan ni definen Admin.
 - Una operacion Admin cada vez, una pagina activa; sin dos paginas escribiendo
   ni guardados concurrentes. El Admin **no usa el limite de 12 peticiones/10 s**
@@ -146,7 +206,7 @@ Mapa Admin suministrado por el usuario (no deduce entorno ni mapping de stores):
   Usar User-Agent `Avolta_QA_Tester` y Referer
   `https://www.shopdutyfree.com/brands/avolta-qa-checker` y verificarlos antes del
   trafico automatizado; no eludir limitaciones del host ni del acceso.
-- Navegador y cabeceras (procedimiento probado en DIV5): usar el navegador
+- Navegador y cabeceras del respaldo manual (procedimiento probado en DIV5): usar el navegador
   integrado del host. Fijar el UA `Avolta_QA_Tester` por CDP
   (`Emulation.setUserAgentOverride`) y el Referer con `context.route` (cabecera
   `referer` en `route.continue`); `setExtraHTTPHeaders` hace fallar el POST del
@@ -158,7 +218,7 @@ Mapa Admin suministrado por el usuario (no deduce entorno ni mapping de stores):
   relativas), con las mismas cookies, UA y Referer via route; cada lectura cuenta
   como operacion. El login se pierde al reiniciar el navegador: comprobarlo con el
   dashboard antes de seguir.
-- Ejecucion con `runPlaywrightCode`: las variables globales no persisten entre
+- Ejecucion con `runPlaywrightCode` (respaldo manual): las variables globales no persisten entre
   llamadas, asi que cada llamada lleva la rutina completa, en lotes de 8-15
   bloques y con timeout acorde (hasta ~1.700.000 ms). `setTimeout` no existe: usar
   `page.waitForTimeout`. Empezar cada llamada con un `goto` al dashboard Admin y
@@ -199,6 +259,11 @@ lista los metadatos de los bloques `banner-category-` del Admin. Solo lectura y
 sin contenido; no sustituye ni relaja ninguna regla de login, red, UA, 429 o
 secretos de esta skill, y no guarda nada.
 
+Via preferente: el [script con login automatico](#login-automatico-por-script)
+(`--mode clp`) sustituye a los pasos 2 a 4 y entrega los metadatos del paso 5. Esos
+pasos quedan como procedimiento manual de respaldo (script BLOCKED o no disponible); los
+pasos 1 y 6 a 10 aplican siempre.
+
 1. **Autorizacion.** El usuario elige el modo B tras la oferta del contrato
    (texto canonico del alcance en
    [Modos De Reporte](../topsort-implementer/references/clp-banner.md#modos-de-reporte-a-y-b):
@@ -209,7 +274,7 @@ secretos de esta skill, y no guarda nada.
    NO se infiere del DIV, de la URL ni del mapa Admin (que solo lista URLs). El
    inventario **no autoriza guardar**: guardar
    sigue exigiendo orden separada y confirmacion exacta.
-2. **Login.** Abrir una pestana visible del navegador del host (sin inventar
+2. **Login (respaldo manual).** Abrir una pestana visible del navegador del host (sin inventar
    capacidades), navegar solo a la URL Admin aprobada del DIV y pedir al usuario
    el login manual (MFA incluido) con `ask_user` o mensaje. Sin polling, sin
    credenciales, `.env`, cookies, tokens ni storageState. Reanudar solo tras
@@ -464,10 +529,14 @@ Operacion estrecha para el modo B de MENUBANNER
 ([contrato](../topsort-implementer/references/menu-banner.md#modos-de-reporte-a-y-b)):
 lista metadatos de los bloques `menu_banner_[Category ID]` de Beauty, Liquor y
 Accessories. Solo lectura y sin contenido; no relaja login, red, UA, 429 ni secretos
-y no guarda nada. Reutiliza del
+y no guarda nada. Via preferente: el
+[script con login automatico](#login-automatico-por-script)
+(`--mode menu --ids ...`), que hace una consulta exacta por ID con la separacion de 7 s
+y sustituye al login manual, al filtro y a la lectura. Reutiliza del
 [Inventario De Bloques](#inventario-de-bloques-solo-lectura) los pasos 1 (autorizacion
-por eleccion del modo B, DIV y entorno declarados por el usuario), 2 (login manual),
-5 (solo metadatos), 6 (red), 7 (guardar el mapa solo si se autoriza) y 8 a 10
+por eleccion del modo B, DIV y entorno declarados por el usuario), 2 (login manual,
+solo como respaldo del script), 5 (solo metadatos), 6 (red), 7 (guardar el mapa solo si
+se autoriza) y 8 a 10
 (nombre de vista a Store ID, resolucion por Category ID y bloque compartido), con
 `menu_banner_[ID]` en lugar de `banner-category-[ID]`. Diferencias:
 
@@ -517,7 +586,7 @@ con el style, con su propia confirmacion.
   snippet, los Store IDs y nombres de TODAS las vistas con su recuento real, las
   capturadas y las no verificadas. Un cambio de recuento o de vistas invalida la
   confirmacion. Para pruebas, un bloque de pocas vistas.
-- Login manual, DIV y entorno declarados por el usuario (produccion incluida) y
+- Login automatico por script (manual de respaldo), DIV y entorno declarados por el usuario (produccion incluida) y
   confirmacion afirmativa exacta del lote segun
   [Inspeccion, Confirmacion Y Guardado](#inspeccion-confirmacion-y-guardado) (puntos 3,
   4 y 6) y de
@@ -729,7 +798,8 @@ guardado: `UNKNOWN`, sin reintento ni rollback automaticos; releer en modo lectu
   locks». No hay 429 ni error HTTP y el bloque no existe. Causa probable: bloqueo
   cliente de Page Builder en la sesion del navegador. Sin bucle de reintentos (7
   intentos no sirvieron): comprobar que no existe, parar el lote y pedir al usuario
-  reiniciar el navegador y repetir el login manual; retomar con comprobacion
+  repetir con una sesion nueva (el script abre una; en el respaldo manual, reiniciar
+  el navegador y repetir el login manual); retomar con comprobacion
   previa de existencia.
 - **429:** STOP; aplicar la recuperacion de Red Admin (330 s y curl a una home
   publica autorizada, nunca al Admin).

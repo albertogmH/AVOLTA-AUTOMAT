@@ -45,7 +45,10 @@ or scaffold an application without a concrete project request.
   reads the megamenu link lists (excluding Brands) and, as a narrow exception to
   no-crawl, visits only those same-host HTTPS CLP URLs read-only. CLPCONTENT uses
   that same discovery for bottom editorial blocks of two or three columns;
-  missing blocks are reported, never created. As a second narrow exception, a
+  missing blocks are reported, never created. SPONSORED (Sponsored Products) is
+  check-only: it reads the Home and visits only the level-0 Beauty/Liquor/Accessories
+  CLP URLs from the same megamenu discovery, read-only; no HTML, implementation or
+  Magento access. As a second narrow exception, a
   `topsort-magento` MENUBANNER save may visit read-only only the same-host HTTPS `href`
   URLs of the banner being saved, solely to resolve Magento category widgets (Category
   ID of the last breadcrumb), under the same capture and request-rate rules. No broader
@@ -59,15 +62,19 @@ or scaffold an application without a concrete project request.
   Preserve content, sources and authorization boundaries. A separate explicit
   `topsort-magento` save command may update existing Magento Content Blocks only
   for category CLPBANNER SIMPLE/HERO or MENUBANNER Beauty/Liquor/Accessories under the
-  [Magento skill](.github/skills/topsort-magento/SKILL.md): manual browser login,
-  exact source-to-DIV/block/store-view mapping and affirmative confirmation bound
+  [Magento skill](.github/skills/topsort-magento/SKILL.md): automatic login by script
+  (`utils/magento_session.py`, which loads `.env` itself; the agent never reads, prints
+  or copies `.env` or its values; manual browser login only as fallback), exact source-to-DIV/block/store-view mapping and affirmative confirmation bound
   to snippet/version, full batch/destinations and explicit environment, including
   staging/testing or production. No implicit save from implement/report generation.
   The same Magento skill also allows, on explicit user request for CLPBANNER or
   MENUBANNER mode B, a narrow read-only inventory of `banner-category-` or
   `menu_banner_[ID]` (Beauty/Liquor/Accessories) Content Blocks (metadata only:
-  no block content, no export, no edit, no save): manual browser login, confirmed
-  DIV and environment, and the Admin network control. It grants no save permission.
+  no block content, no export, no edit, no save): confirmed DIV and environment and
+  the Admin network control, with automatic login by the inventory script
+  (`magentoBlockInventory/main.py`), which loads `.env` itself; the agent never reads,
+  prints or copies `.env` or its values (manual login only as fallback when the script
+  is BLOCKED). It grants no save permission.
   `topsort-magento` save/inventory operations remain standalone, without nested agents.
   This exception does not cover installing dependencies; `xlsxwriter` is pinned in
   `requirements.txt` and is used for the CLPBANNER Excel when already installed in

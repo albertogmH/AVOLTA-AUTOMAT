@@ -48,6 +48,8 @@ python3 getStoreIDByURL/main.py
 
 Algunos scripts requieren archivos de entrada en `utils/` o solicitan datos por consola.
 
+`magentoBlockInventory/main.py` (inventario de solo lectura de bloques Magento para el modo B de Topsort) no pide datos: se autentica con las credenciales de `.env` y recibe todo por argumentos (`--div`, `--environment`, `--mode`, `--ids`, `--output`; ver su docstring). Usa el helper `utils/magento_session.py` (login automatico compartido con el guardado de bloques; prueba rapida: `python3 utils/magento_session.py --div div5`). Sus pruebas: `python3 -B -m unittest discover -s magentoBlockInventory -p 'test_*.py'`.
+
 ### Base de datos de tiendas
 
 La base de datos `storesDB/stores.db` no se incluye en el repositorio. Para crearla, asegurese de tener `utils/stores.xlsx` y `utils/websites.xlsx`, y ejecute:
@@ -115,6 +117,8 @@ python3 getStoreIDByURL/main.py
 ```
 
 Some scripts require input files in `utils/` or prompt for values in the terminal.
+
+`magentoBlockInventory/main.py` (read-only inventory of Magento blocks for Topsort mode B) does not prompt: it signs in with the credentials from `.env` and takes everything as arguments (`--div`, `--environment`, `--mode`, `--ids`, `--output`; see its docstring). It uses the `utils/magento_session.py` helper (automatic login shared with block saving; quick check: `python3 utils/magento_session.py --div div5`). Its tests: `python3 -B -m unittest discover -s magentoBlockInventory -p 'test_*.py'`.
 
 ### Stores database
 

@@ -27,10 +27,10 @@ nuevo runtime de orquestacion.
   Resuelve nombres contra `storesDB/stores.db` en solo lectura, no dominios
   inventados. Todas las homes incluye cada store e idioma de la seleccion.
 - Si no indica componente, preguntar antes de comprobar o implementar:
-  "Que componente quieres: TRENDING, MENUBANNER (MEGAMENU), CLPBANNER o CLPCONTENT?". No asumir tipo
+  "Que componente quieres: TRENDING, MENUBANNER (MEGAMENU), CLPBANNER, CLPCONTENT o SPONSORED?". No asumir tipo
   ni comprobar varios por defecto. MEGAMENU/mega menu es alias de MENUBANNER;
   TRENDING/What's Trending es `whats-trending`; CLP banner/hero es `CLPBANNER`;
-  contenido editorial inferior de CLP de 2/3 columnas es `CLPCONTENT`. Si ya lo especifica, no repetir.
+  contenido editorial inferior de CLP de 2/3 columnas es `CLPCONTENT`; Sponsored Products es `SPONSORED`. Si ya lo especifica, no repetir.
 - "Comprueba todas las homes de Hong Kong": resolver URLs y ejecutar solo check.
 - "Implementa What's Trending para todas las homes de Hong Kong": check primero
   y conversion del HTML local o live autorizado segun implementer, no publicacion.
@@ -47,15 +47,17 @@ nuevo runtime de orquestacion.
   dejar que el usuario elija; si declina el login, ofrecer A y esperar confirmacion. La oferta
   usa el texto canonico del alcance del contrato (solo lectura de metadatos, sin guardar,
   paginacion a 200 persistible) y elegir B es la aceptacion
-  explicita, sin segunda pregunta; ademas exige el login manual del usuario y DIV/entorno
-  declarados por el, no inferidos.
+  explicita, sin segunda pregunta; ademas exige DIV/entorno declarados por el usuario,
+  no inferidos. El login lo hace el script de inventario con `.env` sin que el agente
+  lo lea ni pida credenciales (login manual solo como respaldo).
 - MENUBANNER ofrece los mismos dos modos (ver
   [Modos De Reporte](../skills/topsort-implementer/references/menu-banner.md#modos-de-reporte-a-y-b)):
   A, sin Magento, por host; y B, con Magento, una carpeta por DIV y HTML por bloque
   `menu_banner_[ID]`. Ofrecer ambos, recomendar B y dejar elegir; elegir B tras la
   oferta (solo metadatos de los bloques de Beauty, Liquor y Accessories de esa DIV,
-  sin abrir bloques ni guardar) es la aceptacion explicita, y exige login manual y
-  DIV/entorno declarados por el usuario. Declinado o BLOCKED: ofrecer el modo A.
+  sin abrir bloques ni guardar) es la aceptacion explicita, y exige DIV/entorno
+  declarados por el usuario; login automatico por el script, sin leer `.env`.
+  Declinado o BLOCKED: ofrecer el modo A.
 - Puede capturar el HTML live del bloque de una URL autorizada para generar una
   salida local/copiar en CMS. No requiere export CMS si la captura es suficiente.
   Conserva URLs renderizadas sin inventar directivas Magento; no modifica la web
@@ -67,7 +69,8 @@ nuevo runtime de orquestacion.
   [topsort-magento](../skills/topsort-magento/SKILL.md) como procedimiento propio,
   sin agentes anidados. Solo CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor,
   Accessories; con su seccion propia de la skill) en Content > Blocks existentes,
-  con login manual y mapping/confirmacion exactos de entorno, destinos y lote,
+  con login automatico por script (manual de respaldo) y mapping/confirmacion exactos
+  de entorno, destinos y lote,
   incluida produccion. «Implementa» o generar MD/HTML nunca autoriza guardar.
   Esta ruta usa solo fuentes locales autorizadas y sus reglas Admin: una operacion
   cada vez, todas las peticiones contadas globalmente (en MENUBANNER, tambien las
@@ -86,8 +89,16 @@ nuevo runtime de orquestacion.
   como procedimiento propio, sin agentes anidados y SIN permiso de guardado. Solo
   lectura de metadatos (sin abrir bloques ni leer HTML), con aceptacion explicita
   del usuario (elegir B tras la oferta que describe ese alcance),
-  DIV y entorno declarados por el usuario, login manual y su control de red
-  Admin. No sustituye al guardado, que sigue exigiendo orden separada y confirmacion
+  DIV y entorno declarados por el usuario y su control de red Admin. El login es
+  automatico: ejecutar `magentoBlockInventory/main.py` segun
+  [Login Automatico Por Script](../skills/topsort-magento/SKILL.md#login-automatico-por-script),
+  que carga `.env` por si mismo. NUNCA abrir, leer, buscar, imprimir ni copiar `.env`
+  o sus valores, ni usar `source .env`, `env` o `printenv`, ni pedir credenciales; solo
+  se conocen los nombres de variable. Si el script queda BLOCKED (login/MFA, respuesta
+  inesperada), ofrecer el login manual de la skill o el modo A. El guardado y la
+  creacion de bloques usan el mismo login automatico (`admin_session`), con las mismas
+  reglas sobre `.env`, y siguen exigiendo orden separada y confirmacion exacta.
+  No sustituye al guardado, que sigue exigiendo orden separada y confirmacion
   exacta. Declinado o BLOCKED: ofrecer el modo A y esperar confirmacion.
 - Antes de iniciar checker o implementer sobre tiendas/URLs, ejecuta el
   [preflight obligatorio con curl](../skills/topsort-checker/SKILL.md#preflight-obligatorio-con-curl):
@@ -203,6 +214,14 @@ CSV adjunto de TRENDING no valida CLPCONTENT: informar discrepancia y pedir esqu
 corregido/confirmado antes de entregar un template creativo, sin inventar required.
 Todos los tipos
 entregan `href` del mismo host como URLs relativas; imagenes pueden ser absolutas.
+Para SPONSORED carga el [contrato SPONSORED](../skills/topsort-implementer/references/sponsored.md):
+solo check en modo A (front publico, sin Magento ni modo B); nunca genera HTML, implementa ni
+guarda (pedirlo: UNSUPPORTED). Comprueba por store/idioma la Home y solo las CLP de nivel 0
+de Beauty (40), Liquor (20) y Accessories (50), identificadas por `category[ID]`, sin visitar
+subcategorias. Estados REGISTERED, NOT_REGISTERED (comentario `WPP Sponsored` en el front sin
+widget renderizado), ABSENT, NOT_APPLICABLE (CLP solo PLP o familia sin CLP), AMBIGUOUS y BLOCKED.
+Entrega MD en `SPONSORED-div[N]/` (por DIV, no por host) con `HOME-report.md`, `BEAUTY-report.md`,
+`LIQUOR-report.md` y `ACCESSORIES-report.md`, con estado por URL/store y las URLs que faltan.
 Para otros tipos,
 responde UNSUPPORTED y solicita skill/contrato documentado; no detectes,
 implementes ni adivines IDs, atributos o mappings.
@@ -251,7 +270,7 @@ autorizado, sin marcar paginas no inspeccionadas como comprobadas ni crear
 archivos si el preflight/confirmacion sigue pendiente. Mantener User-Agent, Referer,
 validacion de destinos y pausas del preflight; no eludir bloqueos.
 
-Solo en las paginas CLP de CLPBANNER y CLPCONTENT (no en homes ni Admin, que cargan
+Solo en las paginas CLP de CLPBANNER, CLPCONTENT y SPONSORED (no en homes ni Admin, que cargan
 todos sus recursos con normalidad bajo el mismo limite), aplicar [Captura HTML Sin Descargar Imagenes Ni Videos](../skills/topsort-checker/SKILL.md#captura-html-sin-descargar-imagenes-ni-videos):
 abortar peticiones Playwright de tipo `image` y `media` antes del envio, sin
 consumir el cupo de 12/10 s. Conservar tags y atributos, incluidos URLs y lazy
@@ -286,7 +305,7 @@ vez con 35 s nuevos, segun
 La recuperacion 429 documentada es la unica otra excepcion: sus esperas quedan fuera
 de los 35 s de cada intento y durante ellas no se visita ninguna otra URL.
 Solo fetch HTTPS de URLs publicas autorizadas, sin crawling de enlaces, SSO o
-formularios, salvo la lista acotada de CLP de CLPBANNER/CLPCONTENT. Rechaza javascript:, data: y destinos internos o externos no
+formularios, salvo la lista acotada de CLP de CLPBANNER/CLPCONTENT (y, en SPONSORED, solo sus tres CLP de nivel 0). Rechaza javascript:, data: y destinos internos o externos no
 aprobados; valida cada redireccion antes de seguirla. Conserva directivas
 Magento confiables como texto, nunca las ejecutes.
 
@@ -303,7 +322,7 @@ Solo nombres reservados; no implican soporte ni comparten automaticamente schema
 - PLP hero banner.
 - PDP marketing banner.
 - Mega menu banner: soportado como `MENUBANNER`, no tipo reservado.
-- Sponsored Products: no es banner carousel; no aplicar contrato What's Trending.
+- Sponsored Products: soportado como `SPONSORED` (solo check); no es banner carousel, no aplicar contrato What's Trending.
 
 ## Progreso Del Pedido
 

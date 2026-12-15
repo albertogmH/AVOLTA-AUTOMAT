@@ -15,8 +15,10 @@ sesion, no subagente. Conserva su evidencia y limitaciones.
 Si se usan dos procesos locales sin red, cada uno ejecuta ese orden para sus fuentes disjuntas,
 segun [Procesamiento Paralelo Tras El Preflight](./../topsort-checker/SKILL.md#procesamiento-paralelo-tras-el-preflight).
 
-Sin componente indicado, preguntar TRENDING, MENUBANNER (MEGAMENU), CLPBANNER o CLPCONTENT antes de
+Sin componente indicado, preguntar TRENDING, MENUBANNER (MEGAMENU), CLPBANNER, CLPCONTENT o SPONSORED antes de
 ejecutar; nunca asumir ni implementar varios. MEGAMENU/mega menu es MENUBANNER.
+SPONSORED (Sponsored Products) es solo check: pedir implementarlo o guardarlo es UNSUPPORTED;
+su contrato [sponsored.md](./references/sponsored.md) documenta el check y la futura implementacion.
 Una seleccion explicita ya resuelve esta pregunta, no volver a pedirla.
 
 Las reglas de Swiper/slides, ID whats-trending, cuatro bindings y CSS final de
@@ -47,11 +49,12 @@ Esta skill sigue siendo local/copy-paste, sin guardado CMS. Solo una orden
 separada explicita puede activar [topsort-magento](../topsort-magento/SKILL.md)
 para Content Blocks CLPBANNER SIMPLE/HERO existentes, o MENUBANNER (Beauty, Liquor,
 Accessories) existentes, con su mapping, login
-manual y confirmacion exacta de entorno/destinos/lote; implementar o generar MD
+automatico por script y confirmacion exacta de entorno/destinos/lote; implementar o generar MD
 no concede ese permiso ni relaja ninguna restriccion de esta skill. El modo B de
 CLPBANNER y el de MENUBANNER usan solo el inventario de solo lectura de esa skill
 (metadatos, sin contenido, sin guardado), con aceptacion explicita del usuario y login
-manual; no son permiso de guardar ni cambian el resto de reglas de esta skill.
+automatico por script (credenciales de `.env` que el agente nunca lee; manual solo como
+respaldo); no son permiso de guardar ni cambian el resto de reglas de esta skill.
 
 Topsort ejecuta checker, conversion y revision propia directamente, bajo la
 excepcion standalone de AGENTS y workflow. No requiere orchestrator, asignacion
@@ -73,7 +76,7 @@ curl; si persiste, hasta 10 comprobaciones adicionales tras pausas de 30 s.
 Respetar sus condiciones de recuperacion, parada y reporte parcial; sin control
 de toda la red, ERROR/BLOCKED sin navegar. No reiniciar el contador al convertir.
 Aplicar tambien [Captura HTML Sin Descargar Imagenes Ni Videos](../topsort-checker/SKILL.md#captura-html-sin-descargar-imagenes-ni-videos)
-solo a las paginas CLP de CLPBANNER y CLPCONTENT (no a homes ni Admin): abortar
+solo a las paginas CLP de CLPBANNER, CLPCONTENT y SPONSORED (no a homes ni Admin): abortar
 `image` y `media` antes del envio sin consumir cupo, conservar tags/atributos y mantener CSS/JS y fetch/XHR necesarios.
 Comprobar el DOM y URLs requeridos antes de convertir; un widget Magento no
 garantiza captura completa. Fuente insuficiente: ERROR/BLOCKED, no ABSENT,
@@ -431,9 +434,12 @@ la ejecucion permanece en la raiz, sin sustituir el reporte de cada grupo.
 Excepcion de ubicacion solo CLPBANNER: los grupos equivalentes entre idiomas usan
 `shared/` con solo HTML, enlazados desde el mismo reporte padre; no duplicarlos
 en las carpetas de cada idioma.
+Excepcion de estructura solo SPONSORED (solo check): una carpeta por DIV, `SPONSORED-div[N]/`,
+con `HOME-report.md`, `BEAUTY-report.md`, `LIQUOR-report.md` y `ACCESSORIES-report.md`, sin HTML
+ni carpetas de idioma, segun su contrato.
 
 - What's Trending usa `TRENDING`; mega menu usa `MENUBANNER`; banner de CLP usa
-  `CLPBANNER`; contenido inferior de CLP usa `CLPCONTENT`. Al declarar otro tipo, pregunta que nombre
+  `CLPBANNER`; contenido inferior de CLP usa `CLPCONTENT`; Sponsored Products usa `SPONSORED` (solo check, sin implementacion). Al declarar otro tipo, pregunta que nombre
   en mayusculas quiere el usuario y guardalo en su contrato antes de generar;
   un nombre de carpeta no habilita tipos que siguen UNSUPPORTED.
 - `store name` procede del hostname real de la URL con un parser, tomando el

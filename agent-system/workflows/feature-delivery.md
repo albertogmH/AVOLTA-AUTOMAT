@@ -15,7 +15,9 @@ Beauty/Liquor/Accessories families, including missing-region creation under its
 contract; inventory still covers all navbar entries. CLPCONTENT reuses only the
 CLPBANNER same-host HTTPS megamenu CLP discovery (excluding Brands), for bottom
 editorial blocks of two or three columns; report missing blocks without creating
-them. Other types remain excluded.
+them. SPONSORED (Sponsored Products) is check-only: Home plus only the level-0
+Beauty/Liquor/Accessories CLPs from that same discovery, read-only, no HTML or Magento access.
+Other types remain excluded.
 Live output is not CMS authoring recovery
 or a deployment; preserve rendered URLs without inventing Magento directives.
 It runs its skills and focused self-review directly, without delegation or
@@ -25,15 +27,19 @@ changes outside that narrow scope retain the routes below.
 A separate explicit `topsort-magento` save command also permits standalone
 operational updates to existing Magento Content Blocks for category CLPBANNER
 SIMPLE/HERO or MENUBANNER Beauty/Liquor/Accessories only, under the [Magento skill](../../.github/skills/topsort-magento/SKILL.md).
-It requires manual login, explicit source-to-DIV/block/store-view mapping and
+It requires automatic login by script (`utils/magento_session.py`, which loads `.env`
+itself; the agent never reads, prints or copies `.env` or its values; manual login only
+as fallback), explicit source-to-DIV/block/store-view mapping and
 affirmative confirmation of exact snippet/version, entire destination batch,
 assignments and environment (staging/testing or production). Implementing or
 generating reports is not save authority. No nested agents for these operations.
 The same skill also allows, on explicit user request for CLPBANNER or MENUBANNER mode B,
 a narrow read-only inventory of `banner-category-` or `menu_banner_[ID]` Content Blocks
 (metadata only: no block
-content, export, edit or save) with the same manual login, confirmed DIV/environment
-and Admin network control; it is not save authority.
+content, export, edit or save) with automatic login by the inventory script
+(`magentoBlockInventory/main.py`, which loads `.env` itself; the agent never reads,
+prints or copies `.env` or its values; manual login only as fallback), confirmed
+DIV/environment and Admin network control; it is not save authority.
 For MENUBANNER saves it also permits read-only public visits to only the same-host
 HTTPS `href` URLs of the banner being saved, solely to resolve Magento category widgets
 (Category ID of the last breadcrumb), under the same capture and request-rate rules.

@@ -235,9 +235,12 @@ ofrece ambos y recomienda B; el usuario elige.
   [Entrega Por Store E Idioma](#entrega-por-store-e-idioma), sin cambios.
 - **Modo B, con Magento (por bloque, una carpeta por DIV).** Pensado para que el
   mismo agente guarde despues con [topsort-magento](../../topsort-magento/SKILL.md#guardado-menubanner-en-bloques-existentes).
-  Requiere el login manual del usuario y un inventario de SOLO LECTURA de los
+  Requiere que el usuario acepte un inventario de SOLO LECTURA de los
   bloques `menu_banner_[Category ID]` de Beauty, Liquor y Accessories, segun
-  [Inventario MENUBANNER](../../topsort-magento/SKILL.md#inventario-menubanner-solo-lectura).
+  [Inventario MENUBANNER](../../topsort-magento/SKILL.md#inventario-menubanner-solo-lectura);
+  el login lo hace el script de inventario con las credenciales de `.env` sin que el
+  agente las lea ([login automatico](../../topsort-magento/SKILL.md#login-automatico-por-script);
+  manual solo como respaldo si queda BLOCKED).
   Texto canonico del alcance que ofrece el agente: «solo lectura de metadatos
   (id, titulo, identifier, estado, store views) de los bloques `menu_banner_[ID]` de
   Beauty, Liquor y Accessories de esa DIV, sin abrir bloques ni guardar; filtrar el
