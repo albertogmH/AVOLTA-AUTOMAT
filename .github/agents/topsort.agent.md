@@ -68,7 +68,9 @@ nuevo runtime de orquestacion.
 - Guardar explicitamente con `topsort-magento`: cargar
   [topsort-magento](../skills/topsort-magento/SKILL.md) como procedimiento propio,
   sin agentes anidados. Solo CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor,
-  Accessories; con su seccion propia de la skill) en Content > Blocks existentes,
+  Accessories; con su seccion propia de la skill) en Content > Blocks existentes, o
+  SPONSORED (Home y CLP de nivel 0; seccion «Implementacion SPONSORED»: pagina CMS de la
+  home y bloque CMS de la categoria, Row + HTML Code con el widget),
   con login automatico por script (manual de respaldo) y mapping/confirmacion exactos
   de entorno, destinos y lote,
   incluida produccion. «Implementa» o generar MD/HTML nunca autoriza guardar.
@@ -215,9 +217,9 @@ corregido/confirmado antes de entregar un template creativo, sin inventar requir
 Todos los tipos
 entregan `href` del mismo host como URLs relativas; imagenes pueden ser absolutas.
 Para SPONSORED carga el [contrato SPONSORED](../skills/topsort-implementer/references/sponsored.md):
-solo check en modo A (front publico, sin Magento ni modo B); nunca genera HTML, implementa ni
-guarda (pedirlo: UNSUPPORTED). Comprueba por store/idioma la Home y solo las CLP de nivel 0
-de Beauty (40), Liquor (20) y Accessories (50), identificadas por `category[ID]`, sin visitar
+el check es solo modo A (front publico, sin Magento ni modo B) y no genera HTML; implementar/guardar
+solo con orden separada via `topsort-magento` (sin ella: UNSUPPORTED). Comprueba por store/idioma la Home y solo las CLP de nivel 0
+de Beauty, Liquor y Accessories, identificadas por el `category[ID]` de Magento de cada DIV (el `category_ids` 40/20/50 es del widget), sin visitar
 subcategorias. Estados REGISTERED, NOT_REGISTERED (comentario `WPP Sponsored` en el front sin
 widget renderizado), ABSENT, NOT_APPLICABLE (CLP solo PLP o familia sin CLP), AMBIGUOUS y BLOCKED.
 Entrega MD en `SPONSORED-div[N]/` (por DIV, no por host) con `HOME-report.md`, `BEAUTY-report.md`,
@@ -322,7 +324,7 @@ Solo nombres reservados; no implican soporte ni comparten automaticamente schema
 - PLP hero banner.
 - PDP marketing banner.
 - Mega menu banner: soportado como `MENUBANNER`, no tipo reservado.
-- Sponsored Products: soportado como `SPONSORED` (solo check); no es banner carousel, no aplicar contrato What's Trending.
+- Sponsored Products: soportado como `SPONSORED` (check; implementacion solo via topsort-magento); no es banner carousel, no aplicar contrato What's Trending.
 
 ## Progreso Del Pedido
 

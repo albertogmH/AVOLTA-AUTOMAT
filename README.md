@@ -48,7 +48,7 @@ python3 getStoreIDByURL/main.py
 
 Algunos scripts requieren archivos de entrada en `utils/` o solicitan datos por consola.
 
-`magentoBlockInventory/main.py` (inventario de solo lectura de bloques Magento para el modo B de Topsort) no pide datos: se autentica con las credenciales de `.env` y recibe todo por argumentos (`--div`, `--environment`, `--mode`, `--ids`, `--output`; ver su docstring). Usa el helper `utils/magento_session.py` (login automatico compartido con el guardado de bloques; prueba rapida: `python3 utils/magento_session.py --div div5`). Sus pruebas: `python3 -B -m unittest discover -s magentoBlockInventory -p 'test_*.py'`.
+`magentoBlockInventory/main.py` (inventario de solo lectura de bloques Magento para el modo B de Topsort) no pide datos: se autentica con las credenciales de `.env` y recibe todo por argumentos (`--div`, `--environment`, `--mode`, `--ids`, `--output`; ver su docstring). Usa el helper `utils/magento_session.py` (login automatico compartido con el guardado de bloques; prueba rapida: `python3 utils/magento_session.py --div div5`). Sus pruebas: `python3 -B -m unittest discover -s magentoBlockInventory -p 'test_*.py'`. El agente `magento` (`.github/agents/magento.agent.md`) trabaja en el navegador integrado de Copilot: el login y el ritmo global de peticiones pasan por `utils/magento_host_bridge.py` (carga `.env` por si mismo; pruebas: `python3 -B -m unittest discover -s utils -p 'test_*.py'`) y guarda lo aprendido en `agent-system/knowledge/magento.md`.
 
 ### Base de datos de tiendas
 
@@ -118,7 +118,7 @@ python3 getStoreIDByURL/main.py
 
 Some scripts require input files in `utils/` or prompt for values in the terminal.
 
-`magentoBlockInventory/main.py` (read-only inventory of Magento blocks for Topsort mode B) does not prompt: it signs in with the credentials from `.env` and takes everything as arguments (`--div`, `--environment`, `--mode`, `--ids`, `--output`; see its docstring). It uses the `utils/magento_session.py` helper (automatic login shared with block saving; quick check: `python3 utils/magento_session.py --div div5`). Its tests: `python3 -B -m unittest discover -s magentoBlockInventory -p 'test_*.py'`.
+`magentoBlockInventory/main.py` (read-only inventory of Magento blocks for Topsort mode B) does not prompt: it signs in with the credentials from `.env` and takes everything as arguments (`--div`, `--environment`, `--mode`, `--ids`, `--output`; see its docstring). It uses the `utils/magento_session.py` helper (automatic login shared with block saving; quick check: `python3 utils/magento_session.py --div div5`). Its tests: `python3 -B -m unittest discover -s magentoBlockInventory -p 'test_*.py'`. The `magento` agent (`.github/agents/magento.agent.md`) works in Copilot's integrated browser: login and the global request pacing go through `utils/magento_host_bridge.py` (loads `.env` itself; tests: `python3 -B -m unittest discover -s utils -p 'test_*.py'`) and it stores what it learns in `agent-system/knowledge/magento.md`.
 
 ### Stores database
 

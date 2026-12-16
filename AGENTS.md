@@ -45,10 +45,10 @@ or scaffold an application without a concrete project request.
   reads the megamenu link lists (excluding Brands) and, as a narrow exception to
   no-crawl, visits only those same-host HTTPS CLP URLs read-only. CLPCONTENT uses
   that same discovery for bottom editorial blocks of two or three columns;
-  missing blocks are reported, never created. SPONSORED (Sponsored Products) is
-  check-only: it reads the Home and visits only the level-0 Beauty/Liquor/Accessories
-  CLP URLs from the same megamenu discovery, read-only; no HTML, implementation or
-  Magento access. As a second narrow exception, a
+  missing blocks are reported, never created. SPONSORED (Sponsored Products) check
+  reads the Home and visits only the level-0 Beauty/Liquor/Accessories
+  CLP URLs from the same megamenu discovery, read-only, with no HTML or Magento access;
+  implementing it in Magento is only via a separate explicit `topsort-magento` order. As a second narrow exception, a
   `topsort-magento` MENUBANNER save may visit read-only only the same-host HTTPS `href`
   URLs of the banner being saved, solely to resolve Magento category widgets (Category
   ID of the last breadcrumb), under the same capture and request-rate rules. No broader

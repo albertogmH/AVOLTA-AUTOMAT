@@ -1,6 +1,6 @@
 ---
 name: topsort-magento
-description: "Usar solo con orden separada y explicita de guardar CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor, Accessories) en Content > Blocks existentes de Magento, con login automatico por script (o manual de respaldo) y confirmacion exacta de entorno, destinos y lote, incluido produccion; o con peticion explicita del modo B de CLPBANNER o MENUBANNER para un inventario de solo lectura de bloques banner-category- o menu_banner_[ID], sin permiso de guardado; o, tras guardar en los existentes y con pregunta y confirmacion previas, para crear en All Store Views los bloques banner-category- que no existen."
+description: "Usar solo con orden separada y explicita de guardar CLPBANNER SIMPLE/HERO o MENUBANNER (Beauty, Liquor, Accessories) en Content > Blocks existentes de Magento, con login automatico por script (o manual de respaldo) y confirmacion exacta de entorno, destinos y lote, incluido produccion; o con peticion explicita del modo B de CLPBANNER o MENUBANNER para un inventario de solo lectura de bloques banner-category- o menu_banner_[ID], sin permiso de guardado; o, tras guardar en los existentes y con pregunta y confirmacion previas, para crear en All Store Views los bloques banner-category- que no existen; o con orden separada y explicita de implementar SPONSORED (widget Sponsored Products) en la pagina CMS de la home y en el bloque CMS de las CLP de nivel 0 de Beauty, Liquor y Accessories."
 ---
 
 # Topsort Magento
@@ -18,7 +18,8 @@ operativa standalone no exime su mantenimiento de validacion independiente.
 Operaciones: guardar CLPBANNER (secciones siguientes),
 [Creacion De Bloques Nuevos](#creacion-de-bloques-nuevos-clpbanner-simple), fase
 final tras guardar CLPBANNER, y
-[Guardado MENUBANNER](#guardado-menubanner-en-bloques-existentes); y los dos
+[Guardado MENUBANNER](#guardado-menubanner-en-bloques-existentes),
+[Implementacion SPONSORED](#implementacion-sponsored-home-y-clp-nivel-0); y los dos
 inventarios de solo lectura del modo B,
 [Inventario De Bloques (Solo Lectura)](#inventario-de-bloques-solo-lectura) (CLPBANNER)
 e [Inventario MENUBANNER](#inventario-menubanner-solo-lectura). Todas usan el
@@ -30,8 +31,9 @@ si queda BLOCKED. Los inventarios no conceden permiso de guardado ni de creacion
 - Guardar codigo de banners superiores de categoria `CLPBANNER`, variantes
   SIMPLE y HERO, en **Content > Blocks existentes**; o `MENUBANNER` de Beauty,
   Liquor y Accessories en sus bloques `menu_banner_[ID]` existentes, solo por su
-  [seccion propia](#guardado-menubanner-en-bloques-existentes). TRENDING, CLPCONTENT
-  y otros tipos necesitan contrato separado; no adaptar este por analogia. Las
+  [seccion propia](#guardado-menubanner-en-bloques-existentes); o implementar `SPONSORED`
+  solo por [su seccion](#implementacion-sponsored-home-y-clp-nivel-0). TRENDING,
+  CLPCONTENT y otros tipos necesitan contrato separado; no adaptar este por analogia. Las
   secciones sobre CLPBANNER (Fuentes, Page Builder Row + HTML Code, Imagen Nativa,
   Creacion) no se aplican a MENUBANNER salvo remision expresa.
 - Requiere orden separada explicita «guardar con topsort-magento» (o equivalente
@@ -788,6 +790,166 @@ Fallos (`NOSUBMIT`, 502/504, 429, timeouts) y estados:
 [Fallos Y Estados](#fallos-y-estados-guardado-y-creacion). Timeout o 429 durante el
 guardado: `UNKNOWN`, sin reintento ni rollback automaticos; releer en modo lectura.
 
+## Implementacion SPONSORED (Home Y CLP Nivel 0)
+
+Inserta el widget de Sponsored Products (contrato
+[SPONSORED](../topsort-implementer/references/sponsored.md)) en la home y en las CLP de
+nivel 0 de Beauty, Liquor y Accessories. Es una ESCRITURA: aplican Autorizacion, Red
+Admin, login por script, inspeccion/diff/confirmacion y verificacion por relectura de
+esta skill, con estas particularidades. No crea paginas ni bloques CMS, no cambia
+categorias ni asignaciones, no oculta ni borra contenido existente (solo anade una Row).
+
+### Autorizacion Y Alcance
+
+- Orden separada explicita («implementa/guarda SPONSORED con topsort-magento»), DIV,
+  entorno (produccion o staging) y lote confirmados con diff y destinos exactos. El
+  check SPONSORED y generar MD no autorizan guardar.
+- Entrada: las URLs/stores en `ABSENT` del check SPONSORED (modo A) del mismo DIV, o las
+  que el usuario indique. `NOT_REGISTERED` ya esta implementado (falta el alta en
+  Topsort): no insertar el widget; solo aplica [Ya Implementado](#ya-implementado-solo-el-comentario).
+  `NOT_APPLICABLE` (CLP solo PLP o sin CLP): no se inserta nada. `REGISTERED`: widget
+  ya en el CMS, tambien solo [Ya Implementado](#ya-implementado-solo-el-comentario)
+  (`NO_OP` si ya lleva el comentario).
+- Destinos navegables adicionales, solo para SPONSORED: Content > Pages
+  (`cms_page_listing`, `cms/page/edit/page_id/<id>/`) y Catalog > Categories (solo
+  lectura). El resto de Red Admin no cambia: una operacion cada vez, 7 s, UA/Referer,
+  429. Page Builder dentro del editor va seguido, como en CLPBANNER.
+- Antes de editar, buscar en el contenido el widget `TopsortCarousel` /
+  `TopsortProductList` o el comentario `WPP Sponsored`: si el widget existe, nunca se
+  duplica ni se modifica: se aplica [Ya Implementado](#ya-implementado-solo-el-comentario)
+  (solo anadir el comentario si falta; `SKIPPED_EXISTS` si ya esta). Ademas, un `ABSENT` del front puede estar ya en el CMS (el front lo infirio
+  sin ver Magento): si el Admin ya lo tiene pero el front publico de esa URL no lo
+  renderiza (marcadores del contrato), ese destino se marca `NOT_REGISTERED` («metido en
+  Magento pero no funciona del lado de Topsort/falta el alta»), no `ABSENT`. Se informa
+  en el balance, se corrige el reporte del check si lo hay y solo se anade el comentario
+  si falta (ver abajo), sin tocar el widget. Comprobar
+  el front es una lectura publica de esa URL (reglas de red del checker) y puede ir
+  retrasada por cache: anotarlo. Si el widget esta en el CMS pero oculto
+  (`display:none` de Page Builder), anotar `HIDDEN` y no contarlo como metido.
+
+### Ya Implementado: Solo El Comentario
+
+Regla del usuario (16/12/26). Si al implementar el widget SPONSORED ya esta en el CMS de
+ese destino (Home o bloque de CLP; visible, `NOT_REGISTERED` u oculto), NO se inserta
+ninguna Row ni widget nuevo y NO se toca la directiva. Lo unico que se hace es anadir el
+comentario de autoria `<!-- WPP Sponsored-[Store]-[category]-[idioma] -->` en una linea
+propia INMEDIATAMENTE ENCIMA de la directiva del widget, dentro del mismo HTML Code
+(el comentario va justo antes del `{{widget ...}}`).
+- Si ya hay un comentario `WPP Sponsored` junto al widget: `NO_OP`/`SKIPPED_EXISTS`.
+- Un comentario `WPP Sponsored` suelto sin widget no cuenta como implementado.
+- Mismo procedimiento de lectura, diff y confirmacion; el diff muestra solo la linea
+  anadida y su vecino. Se localiza el HTML Code que contiene el widget (puede estar en la
+  pagina CMS o en un bloque incluido con `{{widget ... block_id=...}}`; en ese caso el
+  destino es ese bloque, que puede compartirse con otras vistas: listarlas y pedir
+  aprobacion). Editar el HTML Code (`Edit`, anteponer el comentario con `\n`, `Save`),
+  sin duplicar, ocultar ni mover nada, y guardar con la UI.
+- Verificacion por relectura: metadatos sin cambios, mismo numero de elementos, el HTML
+  Code resultante es identico al original con el comentario antepuesto (normalizando
+  `\r\n` y `trimEnd`, y los `data-pb-style` regenerados por Page Builder). Estado:
+  `SAVED_VERIFIED` (anotar «solo comentario»).
+
+### Contenido A Insertar
+
+Todo en UN HTML Code dentro de UNA Row nueva: el comentario de autoria y la directiva
+exactos. Comentario `<!-- WPP Sponsored-[Store]-[category]-[idioma] -->` (valores de
+`[Store]`, `[category]` e `[idioma]` por confirmar con el usuario la primera vez y
+reutilizar; nunca inventarlos).
+
+- Home (identico en todas las homes):
+  `{{widget type="Dufry\Topsort\Block\Widget\TopsortCarousel" place="homepage" mode="manual" query_mode="category" category_ids="[50],[40],[30]" placement_id="1" slots="20" title="Sponsored Products"}}`
+- CLP: solo cambia `category_ids`, fijo por familia en TODOS los DIV (valores de Topsort,
+  NO el Category ID de Magento): Beauty `40`, Liquor `20`, Accessories `50`.
+  `{{widget type="Dufry\Topsort\Block\Widget\TopsortProductList" carousel_mode="topsort_only" conditions_encoded="^[`1`:^[`type`:`Smile||ElasticsuiteVirtualCategory||Model||Rule||WidgetCondition||Combine`,`aggregator`:`all`,`value`:`1`,`new_child`:``^]^]" products_count="10" placement_id="1" slots="20" step="4" query_mode="category" category_ids="40"}}`
+- Las directivas son parte del snippet aprobado: se pegan tal cual, sin evaluarlas ni
+  previsualizarlas como codigo. Page Builder las guarda con entidades HTML: la
+  verificacion compara decodificado.
+
+### Localizar La Pagina
+
+**Home.** La pagina CMS de la home de cada store view: Content > Pages, filtrar por
+Store View y por titulo/URL key de la home; confirmar abriendo la pagina (referencia DIV9:
+`cms/page/edit/page_id/454/`) y comprobando que su contenido contiene los carruseles
+`homepage-carrousel-1`/`-2`. Varias candidatas o ninguna con esos marcadores: no adivinar,
+preguntar. Una pagina asignada a varias vistas afecta a todas: listarlas y pedir
+aprobacion del alcance completo.
+
+**CLP de nivel 0 (Beauty, Liquor, Accessories).** El bloque CMS de la CLP sale de la
+categoria, no del identifier:
+1. Category ID de nivel 0 de la familia en ese DIV (Magento, distinto del `40/20/50` del
+   widget): DIV1 y DIV9 92/123/240; DIV2 61/95/351; DIV3 27/91/71; DIV4 3/26/130; DIV5
+   4/33/60; DIV6 84/22/122; DIV8 48/1611/1718 (Beauty/Liquor/Accessories; foto del
+   [sondeo MENUBANNER](../topsort-implementer/references/menu-banner.md#sondeo-de-referencia-div1-6-8-9-021226),
+   no autoridad). DIV7 y DIV10 u otro ID: leerlo del `category[ID]` del ultimo crumb de
+   la CLP o del `megamenu-wrapper-ID` del check y confirmarlo con el usuario.
+2. Catalog > Categories: `[Admin]catalog/category/edit/id/{category_id}/store/{store_id}/`
+   (`DIVISIONS_CLP` en `utils/config.py`; misma ruta en el resto de DIV con su prefijo
+   Admin), con el store view segun el Store ID de la tienda. En la seccion Content, el
+   ultimo campo es **Add CMS block** (`landing_page`): leer el titulo seleccionado. Si
+   `use_default[landing_page]` esta marcado, el valor es el de la categoria sin store (URL
+   sin `/store/{store_id}/`). Referencia de selectores: `getCLPBlock/main.py` (pide DIV y
+   categoria por `input()` y no escribe; solo es referencia, usar `admin_session`). Valor
+   vacio o de `EMPTY_CLP_VALUES`: sin bloque CMS = PLP, `NOT_APPLICABLE`.
+3. Content > Blocks: buscar ese **titulo** (coincidencia exacta; el grid es LIKE) y abrir
+   `cms/block/edit/block_id/<id>/` (referencia DIV9: bloque 1539). Un solo bloque habilitado
+   con ese titulo: si hay varios o ninguno, `CONFLICT`/`NOT_FOUND` sin editar.
+4. Agrupar por bloque: varias store views que comparten bloque se editan UNA vez, pero
+   listar todas las vistas y categorias afectadas. Un bloque compartido entre familias
+   distintas (el `category_ids` difiere) es `CONFLICT`: no editar.
+
+### Colocar El Bloque
+
+Abrir el bloque/pagina en Page Builder («Edit with Page Builder»), con la estructura en
+lectura (no cambiar nada hasta confirmar).
+
+1. **Posicion esperada.**
+   - Home: entre `homepage-carrousel-1` y `homepage-carrousel-2`; debajo de
+     `homepage-carrousel-returning` si existe; si no existe, justo encima de
+     `homepage-carrousel-2`.
+   - CLP: debajo del bloque de top brands (`#brandlogos`/`#brand-logos`); si no hay,
+     encima del doble bloque `news1`.
+2. **Localizar los marcadores** en el arbol de Page Builder (ids/clases/comentarios
+   dentro de HTML Code o Rows). Los marcadores pueden estar dentro de un HTML Code, no
+   solo como Row propia: ubicar la Row que los contiene.
+3. **Si no hay marcador, estimar la zona** (permitido, con aviso y confirmacion):
+   - Home: tras el hero/primer carrusel de la home y antes de las secciones siguientes
+     de categorias/marcas; si solo hay un carrusel, debajo de el.
+   - CLP: tras la cabecera (banner CLPBANNER y/o marcas/logos) y antes del primer
+     bloque editorial/promocional (`news1`, `news2`, `content-block-clp`); sin
+     cabecera reconocible, antes del primer bloque editorial; si todo es contenido de un
+     solo bloque, al final de la Row de cabecera.
+   - Contenido ilegible o sin estructura Page Builder (WYSIWYG/HTML plano): no
+     reserializar; `CONFLICT_SKIP` y preguntar.
+   El diff/preview debe mostrar la posicion elegida, el marcador de referencia por encima
+   y por debajo, y marcar `POSICION_ESTIMADA` cuando no vino de un marcador. Sin
+   confirmacion de esa posicion no se edita.
+4. **Insertar.** Arrastrar una Row nueva a la posicion (Layout > Row) y dentro un HTML
+   Code; «Edit» y rellenar el textarea con comentario + directiva; «Save» del modal.
+   Mantener el resto del contenido intacto (no duplicar/ocultar nada).
+5. «Close Full Screen» y «Save» de la pagina/bloque (`#save-button`); esperar el mensaje
+   UI de exito (`You saved the block.` / `You saved the page.`).
+
+### Verificacion Y Estados
+
+Relectura independiente (operacion separada): metadatos (identifier/URL key, titulo,
+Enabled, Store View) sin cambios; exactamente UNA Row nueva con HTML Code; su contenido
+decodificado, con `\r\n`->`\n` y `trimEnd`, identico al snippet aprobado; la Row esta
+entre los mismos vecinos que mostro el diff; el resto de elementos igual que el original.
+Si no, `CONFLICT_AFTER_SAVE` y parar. `SAVED_VERIFIED` solo con ambas pruebas (mensaje UI
+y relectura). Page Builder regenera todos los `data-pb-style` y el `<style>` agregado inicial
+al guardar: al comparar el resto de elementos, normalizar esos ids y excluir ese `<style>`.
+
+Estados propios: `SAVED_VERIFIED`, `NO_OP`, `SKIPPED_EXISTS` (ya en el CMS y visible en
+front), `NOT_REGISTERED` (ya en el CMS, sin renderizar en front: no funciona del lado de
+Topsort), `NOT_APPLICABLE` (PLP),
+`NOT_FOUND`, `CONFLICT`, `CONFLICT_SKIP`, `CONFLICT_AFTER_SAVE`, `UNKNOWN`, mas el
+indicador `POSICION_ESTIMADA`. Los fallos (`NOSUBMIT`, 502/504, 429, timeout) siguen
+[Fallos Y Estados](#fallos-y-estados-guardado-y-creacion).
+
+Guardar en Magento no prueba que se vea: la cache de pagina puede retrasarlo (no se
+vacia) y el bloque puede estar guardado pero no dado de alta en Topsort (front vacio =
+`NOT_REGISTERED`). Tras guardar y pasado el cache, repetir el check SPONSORED (modo A)
+es opcional y es una peticion aparte del usuario.
+
 ## Fallos Y Estados (Guardado Y Creacion)
 
 - **502/504 al guardar:** UNKNOWN. No reintentar a ciegas: esperar ~1 min y
@@ -807,7 +969,8 @@ guardado: `UNKNOWN`, sin reintento ni rollback automaticos; releer en modo lectu
   UNKNOWN, CONFLICT, STOP (429), PRE_SAVE_ABORT (nada guardado) y NOSUBMIT. En
   MENUBANNER ademas: SKIPPED_ALREADY_TOPSORT, CONFLICT_SKIP (estructura o contenido no
   admitido, sin editar), BLOCKED_SNIPPET (snippet invalido, sin tocar el bloque),
-  NOT_FOUND, GAP y CONFLICT_AFTER_SAVE.
+  NOT_FOUND, GAP y CONFLICT_AFTER_SAVE. En SPONSORED, los de su seccion
+  (incluido `POSICION_ESTIMADA`).
 
 ## Progreso Y Entrega
 

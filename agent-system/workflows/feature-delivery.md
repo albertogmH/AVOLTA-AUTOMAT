@@ -15,8 +15,9 @@ Beauty/Liquor/Accessories families, including missing-region creation under its
 contract; inventory still covers all navbar entries. CLPCONTENT reuses only the
 CLPBANNER same-host HTTPS megamenu CLP discovery (excluding Brands), for bottom
 editorial blocks of two or three columns; report missing blocks without creating
-them. SPONSORED (Sponsored Products) is check-only: Home plus only the level-0
-Beauty/Liquor/Accessories CLPs from that same discovery, read-only, no HTML or Magento access.
+them. SPONSORED (Sponsored Products) check: Home plus only the level-0
+Beauty/Liquor/Accessories CLPs from that same discovery, read-only, no HTML or Magento access;
+implementing it in Magento is only via a separate explicit `topsort-magento` order.
 Other types remain excluded.
 Live output is not CMS authoring recovery
 or a deployment; preserve rendered URLs without inventing Magento directives.

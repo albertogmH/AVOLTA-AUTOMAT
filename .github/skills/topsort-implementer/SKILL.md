@@ -17,8 +17,9 @@ segun [Procesamiento Paralelo Tras El Preflight](./../topsort-checker/SKILL.md#p
 
 Sin componente indicado, preguntar TRENDING, MENUBANNER (MEGAMENU), CLPBANNER, CLPCONTENT o SPONSORED antes de
 ejecutar; nunca asumir ni implementar varios. MEGAMENU/mega menu es MENUBANNER.
-SPONSORED (Sponsored Products) es solo check: pedir implementarlo o guardarlo es UNSUPPORTED;
-su contrato [sponsored.md](./references/sponsored.md) documenta el check y la futura implementacion.
+SPONSORED (Sponsored Products): el check es solo lectura; implementarlo en Magento solo con orden
+separada y explicita «implementa/guarda SPONSORED con topsort-magento» (sin ella, UNSUPPORTED);
+su contrato [sponsored.md](./references/sponsored.md) documenta el check y el contenido a insertar.
 Una seleccion explicita ya resuelve esta pregunta, no volver a pedirla.
 
 Las reglas de Swiper/slides, ID whats-trending, cuatro bindings y CSS final de
@@ -439,7 +440,7 @@ con `HOME-report.md`, `BEAUTY-report.md`, `LIQUOR-report.md` y `ACCESSORIES-repo
 ni carpetas de idioma, segun su contrato.
 
 - What's Trending usa `TRENDING`; mega menu usa `MENUBANNER`; banner de CLP usa
-  `CLPBANNER`; contenido inferior de CLP usa `CLPCONTENT`; Sponsored Products usa `SPONSORED` (solo check, sin implementacion). Al declarar otro tipo, pregunta que nombre
+  `CLPBANNER`; contenido inferior de CLP usa `CLPCONTENT`; Sponsored Products usa `SPONSORED` (check; implementacion solo via topsort-magento). Al declarar otro tipo, pregunta que nombre
   en mayusculas quiere el usuario y guardalo en su contrato antes de generar;
   un nombre de carpeta no habilita tipos que siguen UNSUPPORTED.
 - `store name` procede del hostname real de la URL con un parser, tomando el

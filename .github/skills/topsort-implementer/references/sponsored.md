@@ -5,10 +5,12 @@ la Home y en las CLP de nivel 0 de Beauty, Liquor y Accessories. Tipo y carpeta:
 `SPONSORED` (alias: Sponsored Products). No es banner carousel: no aplicar el
 contrato TRENDING, sus slots, ranks, bindings ni CSS.
 
-Alcance actual: SOLO CHECK en modo A (front publico, sin Magento). No genera HTML,
-no implementa, no guarda y no hay modo B. Pedir implementar o guardar SPONSORED:
-UNSUPPORTED hasta que se documente y autorice (ver Implementacion Futura).
-Magento Admin no se usa en este tipo.
+Alcance: el CHECK es solo modo A (front publico, sin Magento), no genera HTML y no
+hay modo B. La implementacion en Magento (Home y CLP de nivel 0) NO es parte del check:
+solo se hace con orden separada y explicita «implementa/guarda SPONSORED con
+topsort-magento», siguiendo la seccion
+[Implementacion SPONSORED](../../topsort-magento/SKILL.md#implementacion-sponsored-home-y-clp-nivel-0).
+Sin esa orden, pedir implementar o guardar: UNSUPPORTED.
 
 ## Descubrimiento Y Adquisicion
 
@@ -19,9 +21,12 @@ Magento Admin no se usa en este tipo.
   descubrimiento desde la home (listas del megamenu, mismo host, HTTPS,
   redirecciones validadas) pero quedarse unicamente con los enlaces de nivel 0 y
   NO visitar subcategorias. Identificar la familia por el Category ID del ultimo
-  crumb (`category[ID]`), nunca por el nombre traducido ni por el Store ID:
-  `40` Beauty, `20` Liquor, `50` Accessories. Un ID distinto, no leido o
-  ambiguo: no asumir familia (AMBIGUOUS/BLOCKED). Familia sin CLP de nivel 0 en el
+  crumb (`category[ID]`), nunca por el nombre traducido ni por el Store ID, segun el
+  Category ID de Magento de cada DIV (p. ej. DIV1/DIV9 92/123/240; DIV2 61/95/351; mapa
+  completo en el [sondeo MENUBANNER](./menu-banner.md#sondeo-de-referencia-div1-6-8-9-021226)).
+  `40`/`20`/`50` (Beauty/Liquor/Accessories) son los `category_ids` del widget Topsort, no
+  los Category ID de Magento: solo identifican la familia si el DIV los usa realmente. Un
+  ID no reconocido, no leido o ambiguo: no asumir familia (AMBIGUOUS/BLOCKED). Familia sin CLP de nivel 0 en el
   megamenu: NOT_APPLICABLE con motivo "sin CLP en el megamenu", no ABSENT.
 - Captura de CLP sin imagenes ni media (como CLPBANNER/CLPCONTENT). La home carga
   normalmente. Reutilizar la captura si CLPBANNER/CLPCONTENT se piden a la vez.
@@ -55,7 +60,7 @@ Page Builder inactiva): anotarlo como HIDDEN y no contarlo como renderizado.
 | Estado | Evidencia |
 | --- | --- |
 | REGISTERED | Widget renderizado y visible segun los marcadores. El comentario WPP Sponsored es opcional: si falta, anotar "sin comentario WPP Sponsored". |
-| NOT_REGISTERED | El comentario WPP Sponsored esta en el front pero el widget NO esta renderizado (o solo oculto): implementado en el CMS pero sin dar de alta/no funciona por parte de Topsort. |
+| NOT_REGISTERED | El comentario WPP Sponsored esta en el front pero el widget NO esta renderizado (o solo oculto): implementado en el CMS pero sin dar de alta/no funciona por parte de Topsort. Tambien cuando, al inspeccionar el Admin con topsort-magento, el widget ya esta en el CMS y el front de esa URL no lo renderiza. |
 | ABSENT | Pagina con contenido CMS inspeccionada suficientemente, sin widget ni comentario WPP Sponsored. |
 | NOT_APPLICABLE | CLP que es solo PLP (no se inserta nada), o familia sin CLP en el megamenu. |
 | AMBIGUOUS | Familia/marcador/ocultacion no resuelta con certeza. |
@@ -101,20 +106,22 @@ implementacion, comentarios WPP ni codigo. Cada store lleva las dos lineas
 Mismos contenidos en chat, sin archivos. En CLP, la pagina del reporte es la CLP
 de nivel 0 de esa zona y se enlaza su URL absoluta final.
 
-## Implementacion Futura (No Activa)
+## Implementacion En Magento
 
-Documentado para cuando se autorice implementarlo en Magento; hoy no se genera ni
-se guarda. Comentario de autoria con formato
-`<!-- WPP Sponsored-[Store]-[category]-[idioma] -->` (confirmar el valor de
-`[category]` para la Home y el nombre `[Store]` antes de implementar).
+Procedimiento completo (localizar la pagina o bloque CMS, posicion, estimacion de zona,
+Row + HTML Code, verificacion y estados) en
+[topsort-magento](../../topsort-magento/SKILL.md#implementacion-sponsored-home-y-clp-nivel-0).
+Aqui solo el contenido y las reglas de posicion que comparte con el check. Comentario de
+autoria `<!-- WPP Sponsored-[Store]-[category]-[idioma] -->` (confirmar `[Store]` y
+`[category]` antes de implementar).
 
-- Home: mismo HTML en todas las home, en el contenido de la home entre
-  `homepage-carrousel-1` y `homepage-carrousel-2`, debajo de
-  `homepage-carrousel-returning` si existe y, si no, encima de `homepage-carrousel-2`:
+- Home: mismo HTML en todas las home, entre `homepage-carrousel-1` y
+  `homepage-carrousel-2`, debajo de `homepage-carrousel-returning` si existe y, si no,
+  encima de `homepage-carrousel-2`:
   `{{widget type="Dufry\Topsort\Block\Widget\TopsortCarousel" place="homepage" mode="manual" query_mode="category" category_ids="[50],[40],[30]" placement_id="1" slots="20" title="Sponsored Products"}}`
-- CLP de nivel 0: solo cambia `category_ids` (Beauty 40, Liquor 20, Accessories 50).
-  Debajo del bloque de top brands (`#brandlogos`/`#brand-logos`) o, sin el, encima
-  del doble bloque `news1`:
+- CLP de nivel 0: solo cambia `category_ids` (Beauty 40, Liquor 20, Accessories 50, igual
+  en todos los DIV). Debajo del bloque de top brands (`#brandlogos`/`#brand-logos`) o, sin
+  el, encima del doble bloque `news1`:
   `{{widget type="Dufry\Topsort\Block\Widget\TopsortProductList" carousel_mode="topsort_only" conditions_encoded="^[`1`:^[`type`:`Smile||ElasticsuiteVirtualCategory||Model||Rule||WidgetCondition||Combine`,`aggregator`:`all`,`value`:`1`,`new_child`:``^]^]" products_count="10" placement_id="1" slots="20" step="4" query_mode="category" category_ids="40"}}`
 - CLP que es solo PLP: no se inserta nada.
 - Bloque de una categoria: Catalog > Categories (store view y categoria segun el
