@@ -52,8 +52,11 @@ Page Builder inactiva): anotarlo como HIDDEN y no contarlo como renderizado.
   `.product-item-info.topsort-sponsored`. Wrapper sin items: anotar "sin items"; sigue
   contando como renderizado.
 - Comentario de autoria: `<!-- WPP Sponsored-[Store]-[category]-[idioma] -->`
-  (busqueda sin distinguir mayusculas de `WPP Sponsored`). Los comentarios legados
-  de otros nombres no cuentan.
+  (busqueda sin distinguir mayusculas de `WPP Sponsored`). Tambien vale como comentario
+  de autoria el legado `<!-- Test Carousel -->` (el que se uso hasta ahora; sin distinguir
+  mayusculas ni espacios extra): se trata igual que `WPP Sponsored`, es decir, cuenta
+  como implementado, no se reemplaza ni se le anade otro. Otros comentarios legados no
+  cuentan. En adelante, cualquier mencion de «comentario WPP Sponsored» incluye `Test Carousel`.
 
 ## Estados Por Pagina
 

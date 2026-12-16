@@ -50,6 +50,8 @@ Algunos scripts requieren archivos de entrada en `utils/` o solicitan datos por 
 
 `magentoBlockInventory/main.py` (inventario de solo lectura de bloques Magento para el modo B de Topsort) no pide datos: se autentica con las credenciales de `.env` y recibe todo por argumentos (`--div`, `--environment`, `--mode`, `--ids`, `--output`; ver su docstring). Usa el helper `utils/magento_session.py` (login automatico compartido con el guardado de bloques; prueba rapida: `python3 utils/magento_session.py --div div5`). Sus pruebas: `python3 -B -m unittest discover -s magentoBlockInventory -p 'test_*.py'`. El agente `magento` (`.github/agents/magento.agent.md`) trabaja en el navegador integrado de Copilot: el login y el ritmo global de peticiones pasan por `utils/magento_host_bridge.py` (carga `.env` por si mismo; pruebas: `python3 -B -m unittest discover -s utils -p 'test_*.py'`) y guarda lo aprendido en `agent-system/knowledge/magento.md`.
 
+El agente `umbraco` (`.github/agents/umbraco.agent.md`) gestiona el CMS Umbraco de Club Avolta y Avolta GO con las skills `crear-benefit`, `traducciones`, `banners-home-shop`, `avolta-go` y `umbraco-tecnico`. Usa el navegador integrado (alternativa: Playwright MCP en `.vscode/mcp.json`), el login lo hace el usuario a mano su conocimiento de base está en `agent-system/knowledge/umbraco/` y guarda lo aprendido en `agent-system/knowledge/umbraco.md`.
+
 ### Base de datos de tiendas
 
 La base de datos `storesDB/stores.db` no se incluye en el repositorio. Para crearla, asegurese de tener `utils/stores.xlsx` y `utils/websites.xlsx`, y ejecute:

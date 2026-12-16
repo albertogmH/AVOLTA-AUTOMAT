@@ -815,7 +815,7 @@ categorias ni asignaciones, no oculta ni borra contenido existente (solo anade u
   lectura). El resto de Red Admin no cambia: una operacion cada vez, 7 s, UA/Referer,
   429. Page Builder dentro del editor va seguido, como en CLPBANNER.
 - Antes de editar, buscar en el contenido el widget `TopsortCarousel` /
-  `TopsortProductList` o el comentario `WPP Sponsored`: si el widget existe, nunca se
+  `TopsortProductList` o el comentario `WPP Sponsored` (o el legado `Test Carousel`): si el widget existe, nunca se
   duplica ni se modifica: se aplica [Ya Implementado](#ya-implementado-solo-el-comentario)
   (solo anadir el comentario si falta; `SKIPPED_EXISTS` si ya esta). Ademas, un `ABSENT` del front puede estar ya en el CMS (el front lo infirio
   sin ver Magento): si el Admin ya lo tiene pero el front publico de esa URL no lo
@@ -835,8 +835,9 @@ ninguna Row ni widget nuevo y NO se toca la directiva. Lo unico que se hace es a
 comentario de autoria `<!-- WPP Sponsored-[Store]-[category]-[idioma] -->` en una linea
 propia INMEDIATAMENTE ENCIMA de la directiva del widget, dentro del mismo HTML Code
 (el comentario va justo antes del `{{widget ...}}`).
-- Si ya hay un comentario `WPP Sponsored` junto al widget: `NO_OP`/`SKIPPED_EXISTS`.
-- Un comentario `WPP Sponsored` suelto sin widget no cuenta como implementado.
+- Si ya hay un comentario `WPP Sponsored` o el legado `<!-- Test Carousel -->` junto al
+  widget: `NO_OP`/`SKIPPED_EXISTS`; no sustituirlo ni anadir otro `WPP Sponsored`.
+- Un comentario `WPP Sponsored` o `Test Carousel` suelto sin widget no cuenta como implementado.
 - Mismo procedimiento de lectura, diff y confirmacion; el diff muestra solo la linea
   anadida y su vecino. Se localiza el HTML Code que contiene el widget (puede estar en la
   pagina CMS o en un bloque incluido con `{{widget ... block_id=...}}`; en ese caso el
