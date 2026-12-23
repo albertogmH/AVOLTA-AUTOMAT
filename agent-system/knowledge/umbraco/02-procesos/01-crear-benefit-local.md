@@ -6,7 +6,7 @@ Benefit que solo aplica a un país. Document type **Benefit**, alias `benefitt`.
 
 - Ticket de JIRA con un **Excel** con todos los campos a rellenar, la **imagen** del benefit y su **logo**. **[M]**
 - Estructura de columnas del Excel: **[NV]**. No la tengo documentada.
-- Las imágenes y logos los sube siempre el usuario a Umbraco; el agente no sube media. **[M][R]**
+- Imágenes y logos (adjuntos del ticket): el agente intenta subirlos a stage por el selector del benefit (ver `umbraco-tecnico`); si no puede, los sube el usuario. **[R 17-12-26]**
 
 ## Antes de empezar
 

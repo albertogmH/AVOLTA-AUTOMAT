@@ -4,7 +4,7 @@
 
 | Tema | Fuente A | Fuente B | Qué hacer |
 |---|---|---|---|
-| Imágenes por idioma | Regla: la imagen solo hace falta en inglés **[R]** | En Umbraco `logoImage` y `lbImagesBenefit` varían por idioma y no heredan **[T][U]**; un benefit de stage tiene imagen también en `es` **[U]** | Seguir la regla. Si la app muestra un benefit sin imagen en algún idioma, avisar al usuario. |
+| Imágenes por idioma | Regla: la imagen solo hace falta en inglés; un campo vacío en otro idioma usa el de en-US **[R]** | En Umbraco `logoImage` y `lbImagesBenefit` varían por idioma; un benefit de stage tenía imagen propia en 15 idiomas (clonado de otra marca) **[U]** | Seguir la regla: dejar solo en-US y borrar el resto (o subir en todos). Revisar todas las variantes al cambiar una imagen. |
 | "Si no está traducido, la app muestra el inglés" | Regla del usuario **[M]** | En Umbraco, zh-HK, zh-CN, de, ja-JP, no, pt-BR y es **no** tienen idioma de respaldo configurado **[U]** | No sé si la app aplica su propio respaldo. Rellenar siempre los 16 idiomas de los benefits. |
 | Formato de publicar por JS | `cr.publish(content, false, [culturas])` **[T]** | El tercer parámetro es `files`; las culturas van en `v.save`/`v.publish` **[U]** | Usar el snippet 12 de `03-snippets-js.md`. |
 
@@ -25,7 +25,7 @@
 - Criterio para `lbTypeBenefit` (`Airport` / `DownTown`).
 - Cuándo un global se publica solo en en-US.
 - Uso de los tiers MC Club, MCC1, MCC2 y MCC3.
-- Plantillas de comentarios de JIRA, formato de la tabla de IDs y nombres del resto de estados.
+- Plantillas de comentarios de JIRA y nombres del resto de estados.
 - Cómo ve la app beta un benefit que solo está en stage (la app lee PROD).
 - Programar Publish/Unpublish por JS (snippet 15).
 - URL pública de Avolta GO en cada entorno.

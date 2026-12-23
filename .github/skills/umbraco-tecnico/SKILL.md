@@ -43,6 +43,17 @@ contentResource.publish(content, false, []);   // (content, isNew, files, showNo
 - En `benefit_Global`: además `imageDefault` y `expiry_date` varían por idioma.
 - Regla de trabajo: las imágenes solo se ponen en la variante en inglés.
 
+## Subir imágenes (adjunto de JIRA → Umbraco stage)
+
+Probado el 17-12-26 (DCR-30140). Solo en **stage**; en PROD no se sube media (Transfer now la arrastra).
+
+1. Abre el nodo en stage (`#/content/content/edit/{id}?mculture=en-US`) y quita la imagen actual del campo (botón *Remove* de la tarjeta; solo cambia el formulario).
+2. En **una sola** llamada `runPlaywrightCode`, con la pestaña de JIRA y la de Umbraco abiertas (`page.context().pages()`): en la de JIRA `fetch('/rest/api/3/attachment/content/{id}')` → `btoa` (el contenido pasa de pestaña a pestaña como variable Node, no lo devuelvas) y en la de Umbraco crea un `File` con `DataTransfer` y lanza `dragenter`, `dragover` y `drop` (`DragEvent`, `bubbles`) sobre el `div.dropzone` del `umb-property[data-element="property-{alias}"]`. El selector sube el fichero y crea el medio.
+3. *Save and publish...* (botón del pie) → en el diálogo, solo las variantes que quieras → *Save and publish*. Relee el nodo y comprueba el nombre del medio (Umbraco lo renombra a partir del fichero).
+4. Para vaciar el campo en otros idiomas: `getById`, `p.value = null`, `v.save = v.publish = true` solo en esas variantes y `contentResource.publish(c, false, [])`.
+
+No funcionan: `POST umbracoapi/media/PostAddFile` (404), `mediaResource.save` con `fileManager` ni hay `input[type=file]` en la raíz de Media.
+
 ## Trampas conocidas
 
 - **Available for all airports** no funciona: hay que seleccionar los aeropuertos a mano.

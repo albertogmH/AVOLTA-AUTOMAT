@@ -36,8 +36,8 @@ Todas revisadas una a una con el usuario el 16/12/2026. **[R]** Los ejemplos son
 |---|---|
 | Cualquier elección no resuelta por las reglas | Qué fecha manda si ticket y texto legal no coinciden. |
 | Cómo se corrige un error del material | Se cuenta en el chat; no se corrige ni se comenta en JIRA por cuenta propia. |
-| Credenciales | El usuario inicia sesión; el agente nunca escribe contraseñas. |
-| Subir imágenes | Las sube el usuario. |
+| Credenciales | Umbraco: login automático con el puente local (17-12-26); JIRA: manual. El agente no lee `.env` ni escribe contraseñas. |
+| Subir imágenes | El agente intenta descargarlas de JIRA y subirlas a stage por el selector del benefit; si no puede, las sube el usuario. En PROD no se sube media. **[R 17-12-26]** |
 
 ## Qué hace el agente sin preguntar
 
@@ -45,6 +45,7 @@ Todas revisadas una a una con el usuario el 16/12/2026. **[R]** Los ejemplos son
 |---|---|
 | Lo que ya está claro por las reglas | Crear y publicar en stage un benefit con el Excel limpio. |
 | Traducciones que llegan tarde | Las escribe el agente y se publican directamente. |
+| Cierre de un benefit creado en stage | Actualiza la tabla de la descripción del ticket (ID + enlace en STAGE) y resume en el chat solo LINK, TIERS, LOCATIONS y CATEGORY. **[R 17-12-26]** |
 
 ## Reglas de contenido
 
